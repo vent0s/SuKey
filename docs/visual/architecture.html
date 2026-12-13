@@ -30,9 +30,9 @@
       <p>先看一次选词怎样上屏，再看个人数据留在哪里。</p>
     </div>
     <dl class="facts">
-      <div><dt>当前阶段</dt><dd>Pre-alpha</dd></div>
+      <div><dt>当前阶段</dt><dd>Phase 1 骨架</dd></div>
       <div><dt>首发平台</dt><dd>Android</dd></div>
-      <div><dt>引擎选型</dt><dd>待确认</dd></div>
+      <div><dt>引擎选型</dt><dd>librime（薄 JNI）</dd></div>
       <div><dt>运行目标</dt><dd>默认离线</dd></div>
     </dl>
     <div class="chapters">
@@ -62,7 +62,7 @@
       <ul>
         <li>核心输入无需联网、账号或遥测。按键和上下文不进日志。</li>
         <li>密码框直接输入，禁止学习时不用个人词库。旧会话不得向新输入框提交。</li>
-        <li>引擎和数据分开审核。路线确认前不引入上游源码，不创建 Android 工程。</li>
+        <li>引擎和数据分开审核。ADR 0003 已选定自研前端 + 薄 JNI 接入 librime 与预编译袖珍拼音基线。</li>
       </ul>
     </details>
   </main>

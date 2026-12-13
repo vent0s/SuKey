@@ -1,14 +1,14 @@
-# Android 输入法基底初查
+# Android 输入法基底初查与深验
 
-2026-12-13 · 桌面调研 · 路线与引擎均待确认
+2026-12-13 · 桌面初查与发行包/源码核验 · [ADR 0003](../decisions/0003-android-route-and-engine.md) 已接受
 
-**建议先验证 B，复用成熟引擎和少量前端能力，自己负责默认体验。** 先对照 Trime 与 Fcitx5 Android，分别观察 Rime 方案和 Fcitx 中文组件。用 Xime 检查九键交互，用 HeliBoard 对照英文编辑。若复用前端的改动扩散到大部分键盘、设置与生命周期，改测 C。尚无理由锁定某款引擎。
+初查阶段曾建议优先验证路线 B；**经第二轮对官方发行包合并清单、备份排除规则、学习落盘调用链与词表两层授权的深度核查，重度复用现有前端已触发切换条件，建议转向路线 C（自研轻量 Android 前端 + 薄 JNI 桥接接入 `librime` 与预编译 `rime-pinyin-simp`）。** 下文保留初查对照基线，并在文末汇总第二轮核验结论。
 
 ## 证据如何读
 
-查阅仓库说明、许可证、部分文件头、构建脚本、服务代码和四个 Android 应用的主清单。下列日期是本次检索到的近期提交样本（UTC），用于说明有维护迹象，不反映响应速度或发布承诺。链接固定到样本提交，另列的独立词库和插件指向各自上游，版本可能不同于 Android 包内版本。
+初查部分审阅了仓库说明、许可证、部分文件头、构建脚本、服务代码和四个 Android 应用的主清单。第二轮在仓库外临时目录检出了锁定提交源码及配套词库仓库，并用 Android SDK `aapt2` 解析了四款官方发行包（记录字节数与 SHA-256）。下列日期是检索到的近期提交样本（UTC），链接固定到样本提交。
 
-本轮未下载完整项目、编译、安装、抓包或测量命中率。**“有”表示在资料或源码中找到能力线索，“依方案”表示需要相应配置、数据或插件，“待验”表示证据不足。** 出现相关类或配置项不保证发布版默认启用。
+本轮已完成发行包二进制清单/资产扫描与 C++/Kotlin 调用链静态核验，**尚未在物理测试机上编译运行测量触击次数与候选延迟 P95**。表格中保留初查线索，具体实证修正见文末“第二轮发行包与源码深验结论”。
 
 ## 先分清能直接装什么
 
@@ -90,3 +90,14 @@ Fcitx 能力的具体依据为 [libime 的句候选与学习](https://github.com
 2. **先查硬条件。** 用空数据、飞行模式验证首次启用和输入。查最终清单、备份、日志及禁止学习时的落盘。核对引擎在选词与真正上屏之间何时学习。来源不清的数据不进入分发候选。
 3. **再测默认体验。** 相同设备跑 [A01–A09](../product/requirements.md)，记录版本和学习状态。先比较各自默认组合，若能合法使用同一词表，再做受控实验。报告首屏命中、额外操作、延迟 P95 和内存。不同词库的差异不可直接归因于引擎。
 4. **提交决策。** 交付构建复现记录、授权缺口、体验差异和需持续维护的前端文件。由维护者确认路线、引擎和数据包后写入 [ADR](../decisions/README.md)，再开始 Android 工程。
+
+## 第二轮发行包与源码深验结论（2026-12-13）
+
+围绕上述实验要求，在仓库外临时目录对锁定提交源码、配套数据仓库与四款官方发行包（`Trime v3.3.13` `e7535ea4...`、`Fcitx5 Android 0.1.3` `8e5de103...`、`Xime v3.6.0` `0ce0eb53...`、`HeliBoard v4.2` `69b2b2fb...`）完成核验后，关键修正与结论如下：
+
+1. **合并清单与云备份漏洞**：`Trime v3.3.13` 最终合并清单除源码声明项外，还由 WorkManager 等依赖注入了 `WAKE_LOCK`、`ACCESS_NETWORK_STATE` 与 `FOREGROUND_SERVICE`；`Fcitx5 Android 0.1.3` 合并清单无网络权限（自定义 `IPC` 与 `PLUGIN` 均为签名级 `protectionLevel=0x2`），但其 `data_extraction_rules.xml` **仅排除了静态解压目录 `files/usr`，未排除用户学习词库、输入历史与剪贴板**。四款发行包均保持 `allowBackup="true"`，SuKey 必须显式设为 `false`。
+2. **学习落盘时机与禁止学习隔离**：`Trime` (`726dbd0`) 全仓 259 个 Kotlin 文件未读取 `IME_FLAG_NO_PERSONALIZED_LEARNING`，未调用 `librime` 的 `private_mode`；`Fcitx5 Android` 虽已将该标志映射为 `CapabilityFlag.Sensitive` 并在 `PinyinEngine::shouldLearn` 中阻断写入，但**两款引擎在无痕态下查询候选时仍会读取已挂载的用户词库（禁写未禁读），且学习调用均早于 Android `InputConnection.commitText` 成功返回**。SuKey 必须在自研会话层将禁止学习框路由至不挂载用户词库的纯净会话，并在 `commitText` 失败时回滚或延迟确认学习。
+3. **九键能力与前端耦合度**：`Trime`（259 个 `.kt` 文件深绑 YAML 主题序列化）与 `Fcitx5 Android`（319 个 `.kt` 文件深绑守护进程/插件/IPC，且全仓与 `libime` 的 `PinyinEncoder` 均无原生 `2–9` 中文九键拼音实现）默认安装包均未内置中文九键；`Xime` 单服务文件达 195 KB 无法模块化抽取，但其包内方案证实 `librime` 原生 `speller/algebra` 即可在共享词表上直接支持九键数字映射与多音节组句。此外，Windows 检出 `Trime` 存在跨子模块相对符号链接悬空及强制宿主 CMake 编译 OpenCC 数据的门槛。
+4. **词表与模型两层溯源**：`rime-pinyin-simp` (`0c6861ef...`, `Apache-2.0`) 文件头确认为单一 AOSP `PinyinIME` 源头，可合法修改并随 `GPL-3.0-only` 安装包预编译分发；`libime` 官方 `dict-20260907.tar.zst` 与 `lm_sc.arpa-20260629.tar.zst` 由 `REUSE.toml` 标注为 `LGPL-2.1-or-later` 但缺原始训练语料清单；`rime-luna-pinyin`（混有论坛无证“三拼词库”及多许可词源）与社区热门 `rime-ice`（扩展表 `tencent.dict.yaml` 源自带非商用限制的词向量语料）均被拦截排除出首版默认包。
+
+综上，已触发由重度路线 B 转向 **路线 C（成熟引擎薄 JNI 桥接 + 自研轻量 Android 前端）** 的条件，具体方案与实施约束已由 [ADR 0003](../decisions/0003-android-route-and-engine.md) 正式采纳。完整核查记录已归档至 [phase0-upstream-eval](../../archive/2026-12-13-phase0-route-selection/devSchedule/phase0-upstream-eval/doc/里程碑-phase0-upstream-eval.md) 与 [phase0-data-licensing](../../archive/2026-12-13-phase0-route-selection/devSchedule/phase0-data-licensing/doc/里程碑-phase0-data-licensing.md)。

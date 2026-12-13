@@ -12,6 +12,12 @@
 *.kt text eol=lf
 *.kts text eol=lf
 *.java text eol=lf
+*.cpp text eol=lf
+*.h text eol=lf
+*.hpp text eol=lf
+*.cmake text eol=lf
+CMakeLists.txt text eol=lf
+*.properties text eol=lf
 *.sh text eol=lf
 .githooks/* text eol=lf
 gradlew text eol=lf
@@ -19,7 +25,9 @@ gradlew text eol=lf
 .editorconfig text eol=lf
 .gitattributes text eol=lf
 .gitignore text eol=lf
-LICENSE text eol=lf
+LICENSE text eol=lf -whitespace
+licenses/*.txt text eol=lf -whitespace
+data/dictionaries/*/LICENSE text eol=lf -whitespace
 
 *.png binary
 *.webp binary

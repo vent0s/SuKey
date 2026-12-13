@@ -1,0 +1,5 @@
+#!/usr/bin/env sh
+# SPDX-License-Identifier: GPL-3.0-only
+set -eu
+DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+exec node "$DIR/../tools/gradle.mjs" "$@"

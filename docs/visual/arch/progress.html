@@ -27,36 +27,35 @@
     <div class="intro">
       <div class="eyebrow">04 / 04　进度验收</div>
       <h1>距离第一版还有多远？</h1>
-      <p>当前在做技术选型。选择阶段查看已完成的工作和进入下一阶段的条件。</p>
+      <p>当前进入 Phase 1（首版工程骨架已打通）。选择阶段查看已完成的工作和进入下一阶段的条件。</p>
     </div>
     <div class="choices" role="group" aria-label="项目阶段">
-      <button aria-pressed="true" aria-controls="view0">0 基础</button>
-      <button aria-pressed="false" aria-controls="view1">1 首版</button>
+      <button aria-pressed="false" aria-controls="view0">0 基础</button>
+      <button aria-pressed="true" aria-controls="view1">1 首版</button>
       <button aria-pressed="false" aria-controls="view2">2 体验</button>
       <button aria-pressed="false" aria-controls="view3">3 日用</button>
       <button aria-pressed="false" aria-controls="view4">4 多端</button>
     </div>
     <div aria-live="polite">
-      <section id="view0" class="panel">
-        <div class="kicker">PHASE 0 · 进行中</div>
-        <h2>先确定哪些部分值得复用</h2>
+      <section id="view0" class="panel" hidden>
+        <div class="kicker">PHASE 0 · 已完成</div>
+        <h2>已完成选型、深验与工作区归档</h2>
         <dl class="rows">
-          <div><dt>已完成</dt><dd>中英文入口、GPLv3 正文、隐私要求、许可审查规则与目录规划。</dd></div>
-          <div><dt>已初查</dt><dd>六个上游项目、四份 Android 主清单和三条技术路线。优先验证部分复用方案。</dd></div>
-          <div><dt>尚未执行</dt><dd>上游构建、最终安装包与权限检查、真机输入、学习隔离测试和完整授权审计。</dd></div>
-          <div><dt>待确认</dt><dd>验证范围、Android 前端路线、输入引擎和可分发的首批数据。</dd></div>
+          <div><dt>基础规范</dt><dd>中英文入口、GPLv3 正文、隐私要求、许可审查规则与公开仓库静态审计。</dd></div>
+          <div><dt>源码深验</dt><dd>完成候选发行包合并清单、云备份排除项、引擎学习落盘隔离与词表两层授权核查。</dd></div>
+          <div><dt>路线决议</dt><dd>ADR 0003 已接受：自研轻量 Android 前端 + 薄 JNI 桥接 librime + 预编译简化字拼音基线，Phase 0 工作区已归档。</dd></div>
         </dl>
-        <p class="note">前进条件是有可复现的离线组合、可核验的授权，以及维护者确认的技术决策。</p>
+        <p class="note">选型条件已满足，真机触击与延迟 P95 转入 Phase 1 原型同机实测。</p>
       </section>
-      <section id="view1" class="panel" hidden>
-        <div class="kicker">PHASE 1 · 计划中</div>
+      <section id="view1" class="panel">
+        <div class="kicker">PHASE 1 · 进行中</div>
         <h2>断网完成第一句中文</h2>
         <dl class="rows">
-          <div><dt>首次使用</dt><dd>系统启用后，无须下载或编辑文件，26 键和九键都能打出“你好”。</dd></div>
-          <div><dt>连续输入</dt><dd>验证候选、整句、基础纠错，切换英文、数字和符号时结果不丢失。</dd></div>
-          <div><dt>隐私回归</dt><dd>测试设置、本机学习和清除。切换输入框后不残留，敏感场景无写入。</dd></div>
+          <div><dt>已打通首包</dt><dd>落地 org.sukey.ime 五职责包最小骨架、构建期预编译全拼/九键离线词典、零联网权限清单与 CS-01/02/06 会话隔离回归。</dd></div>
+          <div><dt>双布局交互</dt><dd>待展开 26 键与九键触控键盘、候选与音节筛选栏，补齐整句、错拼点选及中英数字符号切换。</dd></div>
+          <div><dt>隐私与真机</dt><dd>待完善默认启用引导、学习开关、彻底清除与离线许可页，在飞行模式设备上回归 A01–A09。</dd></div>
         </dl>
-        <p class="note">逐项运行需求文档中的 A01–A09，按设备和词库版本记录结果。</p>
+        <p class="note">已完成第一步“工程骨架与 librime 离线首包打通”，后续依次推进键盘交互与真机验收。</p>
       </section>
       <section id="view2" class="panel" hidden>
         <div class="kicker">PHASE 2 · 计划中</div>

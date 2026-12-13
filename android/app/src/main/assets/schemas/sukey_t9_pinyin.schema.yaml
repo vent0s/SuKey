@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SuKey 9-key (T9) Pinyin schema (local user learning enabled).
+# Supports both 2-9 digit sequences (e.g. 64426 -> 你好) and locked Latin syllables (e.g. mi'426).
+
+schema:
+  schema_id: sukey_t9_pinyin
+  name: "素键九键拼音"
+  version: "0.1"
+  description: |
+    SuKey 九宫格拼音方案（2=abc, 3=def, 4=ghi, 5=jkl, 6=mno, 7=pqrs, 8=tuv, 9=wxyz），
+    同时保留原始拉丁音节与数字派生码，支持前端音节筛选锁定与回删重选。
+
+switches:
+  - name: ascii_mode
+    reset: 0
+    states: [ 中文, 英文 ]
+  - name: full_shape
+    reset: 0
+    states: [ 半角, 全角 ]
+  - name: ascii_punct
+    reset: 0
+    states: [ 。，, ．， ]
+
+engine:
+  processors:
+    - ascii_composer
+    - speller
+    - punctuator
+    - selector
+    - navigator
+    - express_editor
+  segmentors:
+    - ascii_segmentor
+    - abc_segmentor
+    - punct_segmentor
+    - fallback_segmentor
+  translators:
+    - punct_translator
+    - script_translator
+
+speller:
+  alphabet: zyxwvutsrqponmlkjihgfedcba23456789
+  initials: zyxwvutsrqponmlkjihgfedcba23456789
+  delimiter: " '"
+  algebra:
+    - erase/^hm$/
+    - erase/^m$/
+    - erase/^n$/
+    - erase/^ng$/
+    - derive/^([nl])ue$/$1ve/
+    - derive/^([jqxy])u$/$1v/
+    - derive/^([a-z]+)$/\U$1/
+    - xlit/ABCDEFGHIJKLMNOPQRSTUVWXYZ/22233344455566677778889999/
+    - abbrev/^([2-9]).+$/$1/
+
+translator:
+  dictionary: pinyin_simp
+  prism: sukey_t9_pinyin
+  enable_user_dict: true
+  user_dict: sukey_user_pinyin
+  db_class: userdb
+  enable_sentence: true
+  enable_completion: true
+  always_show_comments: true
+  spelling_hints: 10
+  preedit_format:
+    - xform/([nl])v/$1ü/
+
+punctuator:
+  import_preset: default

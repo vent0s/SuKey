@@ -52,7 +52,7 @@
       <details>
         <summary>判定依据与待验证项</summary>
         <p>普通输入框、开启学习、上屏成功，三项必须同时满足。无法判断输入框类型时不学习。收到 IME_FLAG_NO_PERSONALIZED_LEARNING 时仅用通用词库。</p>
-        <p>这是规则演示。勾选状态只影响本页，不代表产品默认值。需实测引擎的自动写入时机、清除结果与系统备份。</p>
+        <p>引擎与会话层已落地双态隔离：禁止个性化与学习关闭时切换至 enable_user_dict=false 的纯净方案（零读零写），上屏失败立即回滚事务，个人数据存于 noBackupFilesDir 且 allowBackup=false。</p>
         <p>自托管联想仍是提案。即使服务器由用户管理，也需要独立授权。开启本机学习不会触发联网。</p>
       </details>
     </section>

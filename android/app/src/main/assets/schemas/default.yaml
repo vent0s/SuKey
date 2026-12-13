@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SuKey minimal offline Rime shared configuration.
+
+config_version: "0.1"
+
+schema_list:
+  - schema: sukey_pinyin
+  - schema: sukey_pinyin_clean
+  - schema: sukey_t9_pinyin
+  - schema: sukey_t9_pinyin_clean
+
+switcher:
+  caption: "素键方案"
+  hotkeys: []
+
+menu:
+  page_size: 9
+
+punctuator:
+  full_shape:
+    " ": { commit: "　" }
+    ",": { commit: "，" }
+    ".": { commit: "。" }
+    "?": { commit: "？" }
+    "!": { commit: "！" }
+    ":": { commit: "：" }
+    ";": { commit: "；" }
+  half_shape:
+    ",": { commit: "，" }
+    ".": { commit: "。" }
+    "?": { commit: "？" }
+    "!": { commit: "！" }
+    ":": { commit: "：" }
+    ";": { commit: "；" }
+
+key_binder:
+  bindings: []

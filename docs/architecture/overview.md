@@ -2,7 +2,7 @@
 
 [离线交互手册](../visual/architecture.html) · [验收用例](../product/requirements.md) · [决策记录](../decisions/README.md)
 
-当前只有设计与文档。下文是 Android 首版的职责规划，包名、语言、构建系统、前端和引擎均为 TBD。表中职责可以先放在一个应用模块内。
+当前处于 **Phase 1 第一步（工程骨架与离线引擎首包已打通）**。依据 [ADR 0003](../decisions/0003-android-route-and-engine.md)，Android 应用包名为 `org.sukey.ime`，使用 Kotlin + Gradle + CMake/JNI 接入 `librime` 与构建期预编译的 `rime-pinyin-simp`，五个职责包集中在同一应用模块内，完整触控键盘与设置视图将在后续工作区展开。
 
 ## 一次输入由谁负责
 
@@ -17,10 +17,10 @@
 ## 用“你好”检查边界
 
 1. 获得焦点时，系统接入识别输入类型和禁止学习标志，建立新会话。密码场景走直接输入，跳过转换与学习。
-2. 键盘传入 `nihao` 或九键序列 `64426`。会话保留待确认串，九键还需允许 `64` 在 `ni` 和 `mi` 间消歧。消歧由前端还是引擎承担，取决于[对照验证](../research/upstream-evaluation.md)。
+2. 键盘传入 `nihao` 或九键序列 `64426`。会话保留待确认串，九键由 `session` 音节表与 `librime` 双模代数棱镜协作支持 `64` 在 `ni` 和 `mi` 间筛选锁定与回删重选。
 3. 引擎据本地方案与词库返回候选。会话核对输入框和拼写版本，过时的结果丢弃。候选栏只展示有效快照。
 4. 用户点选“你好”。会话校验候选，系统接入再确认当前连接并提交一次。连接失效时取消，不向新输入框重试。
-5. 上屏成功后才检查是否允许学习。普通框且已开启学习才可更新本地词频。若引擎在选中时即自动写入，需验证能否禁用或延迟写入。无法满足时，该组合不通过验收。
+5. 上屏成功后才确认学习事务。普通框且已开启学习才使用挂载用户词库的会话，并在 `InputConnection.commitText` 失败或焦点过期时立即调用 `librime` 事务回滚；禁止学习场景与关闭学习开关时路由至 `enable_user_dict: false` 的纯净伴生方案（既不写也不读个人词频）。
 6. 切换输入框、取消或结束输入时使旧请求失效，清除暂存串、候选和上下文。无个性化场景仍可使用通用词库。详见[隐私约定](../../PRIVACY.md)。
 
 ## 现在去哪里找文件
@@ -32,27 +32,29 @@
 | [许可](../legal/licensing.md) · [第三方声明](../../THIRD_PARTY_NOTICES.md) | 引入规则与实际分发清单 |
 | `.github/ISSUE_TEMPLATE/` | 使用合成数据的反馈模板 |
 
-## 首次有文件时才创建的目录
+## 当前工程与按需创建的目录
 
-以下路径以常见 Android 应用为例。若最终复用上游工程，优先保留其构建布局，用本表标出对应位置，避免为重命名制造长期合并冲突。
+已落地最小工程骨架与词表目录；`assets/layouts/`、`androidTest/` 与 `artwork/` 保持在首次有真实文件时再创建。
 
 ```text
 android/app/src/
   main/
-    AndroidManifest.xml         系统服务和必要权限
-    java/<package>/             Kotlin 或 Java 代码，按职责归类
-      ime/                      输入框生命周期与上屏
-      keyboard/                 键盘、按键与候选栏
-      session/                  拼写、消歧、选词与状态清理
-      engine/                   已选引擎的接入代码
-      settings/                 偏好、清除与本地管理
-    res/                        字符串、矢量图标、主题等系统资源
-    assets/layouts/             随包的可读键位定义
-    assets/schemas/             经审核、需原样加载的输入方案
-  test/                         纯逻辑、合成按键与会话回归
-  androidTest/                  输入框、权限、离线与兼容性验证
-data/dictionaries/<name>/       可再分发的词表源文件或来源清单、版本、授权
-artwork/                        原创且可编辑的设计源稿，按用途命名
+    AndroidManifest.xml         零联网权限、allowBackup="false" 与系统输入法服务
+    cpp/                        薄 JNI 桥接（sukey_rime_jni）与宿主机词表预编译器
+    java/org/sukey/ime/         Kotlin 代码，按五项职责分包
+      ime/                      输入框生命周期、预编译资产部署与上屏
+      keyboard/                 按键意图契约与键盘视图（当前为最小占位骨架）
+      session/                  拼写、九键音节筛选锁定、选词版本与回滚控制
+      engine/                   librime 薄桥接与普通/无痕双态方案隔离
+      settings/                 无备份本地偏好与彻底清除个人词库入口
+    res/                        字符串、纯 XML 矢量图标与全排除备份规则
+    assets/layouts/             随包的可读键位定义（待键盘视图工作区创建）
+    assets/schemas/             自有 GPL-3.0-only 全拼、九键及无痕伴生方案源文件
+  test/                         加载真实原生 librime 的 CS-01/02/06 会话自动化回归
+  androidTest/                  输入框、权限、离线与兼容性设备验证（待按需创建）
+data/dictionaries/pinyin-simp/  Apache-2.0 词表纯文本源文件、许可证与来源清单
+licenses/                       随包编译的第三方 C++ 组件完整许可证原文
+artwork/                        原创且可编辑的设计源稿（待按需创建）
 ```
 
 **归档示例**　修改九键按键位置找 `layouts/`，修改歧义选择找 `session/`，候选顺序异常先固定方案与词库再查 `engine/`。主题色进 `res/`。仅在需要原生桥接时加入 `main/cpp/`。

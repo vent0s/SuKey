@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+  <string name="app_name">素键输入法</string>
+  <string name="ime_name">素键输入法（离线预览骨架）</string>
+  <string name="subtype_pinyin_26">简体拼音（26 键）</string>
+  <string name="subtype_pinyin_t9">简体拼音（九键）</string>
+  <string name="subtype_english">English</string>
+</resources>
