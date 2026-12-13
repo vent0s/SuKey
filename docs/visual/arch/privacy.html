@@ -1,0 +1,95 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>隐私规则 · 素键架构手册</title>
+  <link rel="stylesheet" href="shared.css">
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <a class="brand" href="../architecture.html" aria-label="SuKey 架构手册总览">
+        <svg aria-hidden="true" viewBox="0 0 34 34"><rect width="34" height="34" rx="10"/><path d="M8 15v5q0 3 3 3h12q3 0 3-3v-5M12 11h1m4 0h1m4 0h.2"/></svg>
+        SuKey <span>架构手册</span>
+      </a>
+      <nav aria-label="章节">
+        <a href="../architecture.html">总览</a>
+        <a href="modules.html">输入流程</a>
+        <a href="privacy.html" aria-current="page">隐私规则</a>
+        <a href="files.html">目录规划</a>
+        <a href="progress.html">进度验收</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <div class="intro">
+      <div class="eyebrow">02 / 04　隐私规则</div>
+      <h1>这个词可以被记住吗？</h1>
+      <p>切换输入场景和学习条件，检查上屏后哪些数据可以留在设备上。</p>
+    </div>
+    <section class="panel">
+      <h2>用「你好」试一次</h2>
+      <div class="choices" role="group" aria-label="输入场景">
+        <button aria-pressed="true">普通输入框</button>
+        <button aria-pressed="false">禁止学习</button>
+        <button aria-pressed="false">密码框</button>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="learning" checked> 用户已开启学习</label>
+        <label><input type="checkbox" id="success" checked> 上屏成功</label>
+      </div>
+      <div class="verdict" aria-live="polite">
+        <span class="kicker">本次学习判定</span>
+        <h2 id="result">允许更新本地词频</h2>
+        <p id="reason"></p>
+        <dl class="rows">
+          <div><dt>候选来源</dt><dd id="source"></dd></div>
+          <div><dt>会话结束</dt><dd>清除拼写、候选和暂存上下文。无内容日志，无上传。</dd></div>
+        </dl>
+      </div>
+      <details>
+        <summary>判定依据与待验证项</summary>
+        <p>普通输入框、开启学习、上屏成功，三项必须同时满足。无法判断输入框类型时不学习。收到 IME_FLAG_NO_PERSONALIZED_LEARNING 时仅用通用词库。</p>
+        <p>这是规则演示。勾选状态只影响本页，不代表产品默认值。需实测引擎的自动写入时机、清除结果与系统备份。</p>
+      </details>
+    </section>
+    <footer>
+      <a href="modules.html">← 上一页　输入流程</a>
+      <a href="files.html">下一页　目录规划 →</a>
+    </footer>
+  </main>
+  <script>
+    // SPDX-License-Identifier: GPL-3.0-only
+    'use strict'
+    const scenarios = document.querySelectorAll('.choices button')
+    const learning = document.getElementById('learning')
+    const success = document.getElementById('success')
+    let mode = 0
+    function evaluate() {
+      const personal = mode === 0 && learning.checked
+      const allowed = personal && success.checked
+      document.getElementById('result').textContent = allowed ? '允许更新本地词频' : '不写入个人词库'
+      let reason = '只更新用户确认的词条和必要统计，不留整段原文。'
+      if (mode === 2) reason = '密码直接输入，关闭候选、上下文读取和剪贴板建议。'
+      else if (mode === 1) reason = '当前编辑器要求禁止学习，用户开启学习也不会覆盖此要求。'
+      else if (!learning.checked) reason = '学习已关闭，仍可使用通用词库完成输入。'
+      else if (!success.checked) reason = '选择候选不等于上屏成功。提交失败或取消时不更新词频。'
+      document.getElementById('reason').textContent = reason
+      document.getElementById('source').textContent = mode === 2 ? '不生成候选' :
+        personal ? '本地通用词库与个人词频' : '仅本地通用词库'
+      document.querySelector('.verdict').classList.toggle('blocked', !allowed)
+    }
+    scenarios.forEach((button, i) => {
+      button.onclick = () => {
+        mode = i
+        for (const item of scenarios) item.setAttribute('aria-pressed', item === button)
+        evaluate()
+      }
+    })
+    learning.onchange = success.onchange = evaluate
+    evaluate()
+  </script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>目录规划 · 素键架构手册</title>
+  <link rel="stylesheet" href="shared.css">
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <a class="brand" href="../architecture.html" aria-label="SuKey 架构手册总览">
+        <svg aria-hidden="true" viewBox="0 0 34 34"><rect width="34" height="34" rx="10"/><path d="M8 15v5q0 3 3 3h12q3 0 3-3v-5M12 11h1m4 0h1m4 0h.2"/></svg>
+        SuKey <span>架构手册</span>
+      </a>
+      <nav aria-label="章节">
+        <a href="../architecture.html">总览</a>
+        <a href="modules.html">输入流程</a>
+        <a href="privacy.html">隐私规则</a>
+        <a href="files.html" aria-current="page">目录规划</a>
+        <a href="progress.html">进度验收</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <div class="intro">
+      <div class="eyebrow">03 / 04　目录规划</div>
+      <h1>改一个键位，该去哪儿？</h1>
+      <p>按改动的用途找文件。带“规划”标记的路径将在首次需要时创建。</p>
+    </div>
+    <div class="choices" role="group" aria-label="改动类型">
+      <button aria-pressed="true" aria-controls="view0">键位与外观</button>
+      <button aria-pressed="false" aria-controls="view1">上屏与选词</button>
+      <button aria-pressed="false" aria-controls="view2">词表与方案</button>
+      <button aria-pressed="false" aria-controls="view3">文档与评审</button>
+    </div>
+    <div aria-live="polite">
+      <section id="view0" class="panel">
+        <div class="kicker">规划 · android/app/src/main/</div>
+        <h2>键位定义和触摸行为分开放</h2>
+        <dl class="rows">
+          <div><dt>调整九键位置</dt><dd><code>assets/layouts/</code>　保存可读的键位布局，便于比较两次改动。</dd></div>
+          <div><dt>修改长按行为</dt><dd><code>java/&lt;package&gt;/keyboard/</code>　把触摸翻译为按键操作。</dd></div>
+          <div><dt>换颜色或图标</dt><dd><code>res/</code>　保存应用使用的主题、矢量图标和文字。</dd></div>
+        </dl>
+        <p class="note">可编辑的原创设计母稿放在仓库根目录下的 artwork/。可重复生成的导出物留在构建目录。</p>
+      </section>
+      <section id="view1" class="panel" hidden>
+        <div class="kicker">规划 · android/app/src/main/java/<span>&lt;package&gt;/</span></div>
+        <h2>先找出错的那一步</h2>
+        <dl class="rows">
+          <div><dt>焦点与上屏</dt><dd><code>ime/</code>　处理系统服务、输入连接和目标编辑器。</dd></div>
+          <div><dt>九键消歧</dt><dd><code>session/</code>　维护当前音节选择、回删和候选版本。</dd></div>
+          <div><dt>转换与排序</dt><dd><code>engine/</code>　接入选定的转换引擎，核对词库和配置。</dd></div>
+          <div><dt>学习开关</dt><dd><code>settings/</code>　管理偏好和个人数据清除入口。</dd></div>
+        </dl>
+        <p class="note">逻辑用例放在同一应用的 src/test/，需要系统输入框的验证放在 src/androidTest/。</p>
+      </section>
+      <section id="view2" class="panel" hidden>
+        <div class="kicker">规划 · 先核对来源</div>
+        <h2>让词库可以追溯和重建</h2>
+        <dl class="rows">
+          <div><dt>词表源文件</dt><dd><code>data/dictionaries/&lt;name&gt;/</code>　保存允许分发的源文件或来源清单、版本及校验值。</dd></div>
+          <div><dt>输入方案</dt><dd><code>android/app/src/main/assets/schemas/</code>　放经审核且需原样加载的配置。</dd></div>
+          <div><dt>分发清单</dt><dd><code>THIRD_PARTY_NOTICES.md</code>　已有清单。每个实际引入的组件和数据包单独登记。</dd></div>
+        </dl>
+        <p class="note">构建时生成可重建的词库，随包提供离线首启数据。个人词库只留在设备私有空间。</p>
+      </section>
+      <section id="view3" class="panel" hidden>
+        <div class="kicker">现有目录 · 文本优先</div>
+        <h2>分清正式资料和一次性预览</h2>
+        <dl class="rows">
+          <div><dt>需求与测试</dt><dd><code>docs/product/</code>　用合成样本描述可观察的输入结果。</dd></div>
+          <div><dt>证据与决策</dt><dd><code>docs/research/</code> 记录对比，<code>docs/decisions/</code> 保存经过确认的选择。</dd></div>
+          <div><dt>长期手册</dt><dd><code>docs/architecture/</code> 解释边界，<code>docs/visual/</code> 保存离线页面和样式。</dd></div>
+          <div><dt>一次性预览</dt><dd>优先使用系统临时目录。仓库内备用位置 <code>.review/</code> 已忽略，按需创建。</dd></div>
+        </dl>
+        <p class="note">只清理本次工作生成的旧文件。保留手册源文件，不提交截图、录屏或带有真实输入的日志。</p>
+      </section>
+    </div>
+    <footer>
+      <a href="privacy.html">← 上一页　隐私规则</a>
+      <a href="progress.html">下一页　进度验收 →</a>
+    </footer>
+  </main>
+  <script>
+    // SPDX-License-Identifier: GPL-3.0-only
+    'use strict'
+    const choices = document.querySelectorAll('.choices button')
+    for (const choice of choices) {
+      choice.onclick = () => {
+        for (const item of choices) {
+          item.setAttribute('aria-pressed', item === choice)
+          document.getElementById(item.getAttribute('aria-controls')).hidden = item !== choice
+        }
+      }
+    }
+  </script>
+</body>
+</html>

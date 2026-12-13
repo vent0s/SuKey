@@ -1,0 +1,130 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>输入流程 · 素键架构手册</title>
+  <link rel="stylesheet" href="shared.css">
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <a class="brand" href="../architecture.html" aria-label="SuKey 架构手册总览">
+        <svg aria-hidden="true" viewBox="0 0 34 34"><rect width="34" height="34" rx="10"/><path d="M8 15v5q0 3 3 3h12q3 0 3-3v-5M12 11h1m4 0h1m4 0h.2"/></svg>
+        SuKey <span>架构手册</span>
+      </a>
+      <nav aria-label="章节">
+        <a href="../architecture.html">总览</a>
+        <a href="modules.html" aria-current="page">输入流程</a>
+        <a href="privacy.html">隐私规则</a>
+        <a href="files.html">目录规划</a>
+        <a href="progress.html">进度验收</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <div class="intro">
+      <div class="eyebrow">01 / 04　输入流程</div>
+      <h1>按一下键，谁来处理？</h1>
+      <p>五项职责组成一次输入。选择节点看分工，或跟着“你好”走完拟议流程。</p>
+    </div>
+    <div class="choices" role="group" aria-label="查看方式">
+      <button aria-pressed="true" aria-controls="map">职责关系</button>
+      <button aria-pressed="false" aria-controls="walk">走一遍「你好」</button>
+    </div>
+    <section class="panel" id="map" aria-label="拟议的模块关系">
+      <div class="diagram">
+        <button id="ime">系统接入<small>ime</small></button>
+        <button id="keyboard">键盘与候选<small>keyboard</small></button>
+        <button id="session" aria-pressed="true">输入会话<small>session</small></button>
+        <button id="engine">引擎接入<small>engine</small></button>
+        <button id="settings">个人设置<small>settings</small></button>
+      </div>
+      <div class="legend"><span>当前职责</span><span>直接关联</span></div>
+      <div aria-live="polite">
+        <h2 id="role">输入会话</h2>
+        <dl class="rows">
+          <div><dt>为什么拆开</dt><dd id="why"></dd></div>
+          <div><dt>负责什么</dt><dd id="job"></dd></div>
+          <div><dt>边界</dt><dd id="limit"></dd></div>
+          <div><dt>直接关联</dt><dd id="edges"></dd></div>
+        </dl>
+      </div>
+    </section>
+    <section class="panel" id="walk" aria-label="合成输入示例" hidden>
+      <div aria-live="polite">
+        <div class="kicker" id="counter"></div>
+        <h2 id="step"></h2>
+        <div class="pair">
+          <div><h3>用户看到</h3><strong id="visible"></strong></div>
+          <div><h3>内部处理</h3><p id="inside"></p></div>
+        </div>
+        <p class="note" id="guard"></p>
+      </div>
+      <div class="controls">
+        <button id="prev">← 上一步</button>
+        <button id="next">下一步 →</button>
+      </div>
+    </section>
+    <footer>
+      <a href="../architecture.html">← 上一页　总览</a>
+      <a href="privacy.html">下一页　隐私规则 →</a>
+    </footer>
+  </main>
+  <script>
+    // SPDX-License-Identifier: GPL-3.0-only
+    'use strict'
+    const roles = {
+      ime: ['每次换输入框，系统连接都可能改变。', '识别场景，管理焦点，向当前编辑器提交文字。', '不参与候选排序，不复用上一框的连接。', '输入框状态 → 会话，确认文本 → 系统接入。'],
+      keyboard: ['键位变化不应牵动转换逻辑。', '把触摸变为输入、选音、选词和回删，显示候选。', '不绕过会话写入编辑器或个人词库。', '按键 → 会话，候选 → 键盘。'],
+      session: ['快速回删和切换输入框都可能让候选过期。', '管理拼写、候选版本与学习条件，丢弃迟到的结果。', '不保存输入历史，不依赖特定引擎的私有对象。', '系统与键盘送入事件，设置提供偏好，会话请求引擎转换。'],
+      engine: ['词库和转换方案会影响候选，需能独立评测。', '按当前拼写查询本地数据，返回候选，在获准时更新词频。', '不触碰系统输入框，不联网，不擅自学习。', '会话 → 转换请求，候选 → 会话。'],
+      settings: ['用户需要独立控制个性化数据。', '管理布局与学习偏好，发出清除个人数据的请求。', '不保存原始会话，不随应用分发个人数据。', '偏好和清除请求 → 会话，再由会话协调引擎。']
+    }
+    const nodes = document.querySelectorAll('.diagram button')
+    function selectRole(node) {
+      for (const other of nodes) {
+        other.setAttribute('aria-pressed', other === node)
+        const related = node.id === 'session' || other.id === 'session'
+        other.classList.toggle('related', related && other !== node)
+      }
+      document.getElementById('role').textContent = node.firstChild.textContent
+      const items = document.querySelectorAll('.rows dd')
+      roles[node.id].forEach((text, i) => { items[i].textContent = text })
+    }
+    for (const node of nodes) node.onclick = () => selectRole(node)
+    selectRole(document.getElementById('session'))
+
+    const modes = document.querySelectorAll('.choices button')
+    for (const mode of modes) {
+      mode.onclick = () => {
+        for (const item of modes) {
+          item.setAttribute('aria-pressed', item === mode)
+          document.getElementById(item.getAttribute('aria-controls')).hidden = item !== mode
+        }
+      }
+    }
+    const steps = [
+      ['打开普通输入框', '等待输入', '系统接入确认焦点和字段类型，为这一框建立空会话。', '若是密码框，改走直接输入，不进入后续转换。'],
+      ['输入拼音', 'n i h a o', '键盘逐键发送意图，会话更新拼写与版本，向本地引擎请求转换。', '九键示例为 64426，还要能改选音节。'],
+      ['显示候选', '你好　拟好', '会话接收候选快照，核对输入框和拼写版本，再更新候选栏。', '此处顺序仅为示意。旧请求晚到时，结果作废。'],
+      ['点选“你好”', '你好', '会话确认选中的候选仍然有效，系统接入通过当前连接提交一次。', '若输入框已切换，取消提交，不转发给新输入框。'],
+      ['结束这次组词', '候选栏清空', '提交成功且场景和偏好都允许时，才可更新本机词频。清除本次拼写与候选。', '引擎是否能延迟学习仍待实测。失败或取消时不得学习。']
+    ]
+    let position = 0
+    const prev = document.getElementById('prev')
+    const next = document.getElementById('next')
+    function render() {
+      document.getElementById('counter').textContent = 'STEP 0' + (position + 1) + ' / 05'
+      const fields = ['step', 'visible', 'inside', 'guard']
+      fields.forEach((id, i) => { document.getElementById(id).textContent = steps[position][i] })
+      prev.disabled = position === 0
+      next.textContent = position === steps.length - 1 ? '重新演示 ↻' : '下一步 →'
+    }
+    prev.onclick = () => { position -= 1; render() }
+    next.onclick = () => { position = (position + 1) % steps.length; render() }
+    render()
+  </script>
+</body>
+</html>

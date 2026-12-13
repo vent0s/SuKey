@@ -1,0 +1,111 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>进度验收 · 素键架构手册</title>
+  <link rel="stylesheet" href="shared.css">
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <a class="brand" href="../architecture.html" aria-label="SuKey 架构手册总览">
+        <svg aria-hidden="true" viewBox="0 0 34 34"><rect width="34" height="34" rx="10"/><path d="M8 15v5q0 3 3 3h12q3 0 3-3v-5M12 11h1m4 0h1m4 0h.2"/></svg>
+        SuKey <span>架构手册</span>
+      </a>
+      <nav aria-label="章节">
+        <a href="../architecture.html">总览</a>
+        <a href="modules.html">输入流程</a>
+        <a href="privacy.html">隐私规则</a>
+        <a href="files.html">目录规划</a>
+        <a href="progress.html" aria-current="page">进度验收</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <div class="intro">
+      <div class="eyebrow">04 / 04　进度验收</div>
+      <h1>距离第一版还有多远？</h1>
+      <p>当前在做技术选型。选择阶段查看已完成的工作和进入下一阶段的条件。</p>
+    </div>
+    <div class="choices" role="group" aria-label="项目阶段">
+      <button aria-pressed="true" aria-controls="view0">0 基础</button>
+      <button aria-pressed="false" aria-controls="view1">1 首版</button>
+      <button aria-pressed="false" aria-controls="view2">2 体验</button>
+      <button aria-pressed="false" aria-controls="view3">3 日用</button>
+      <button aria-pressed="false" aria-controls="view4">4 多端</button>
+    </div>
+    <div aria-live="polite">
+      <section id="view0" class="panel">
+        <div class="kicker">PHASE 0 · 进行中</div>
+        <h2>先确定哪些部分值得复用</h2>
+        <dl class="rows">
+          <div><dt>已完成</dt><dd>中英文入口、GPLv3 正文、隐私要求、许可审查规则与目录规划。</dd></div>
+          <div><dt>已初查</dt><dd>六个上游项目、四份 Android 主清单和三条技术路线。优先验证部分复用方案。</dd></div>
+          <div><dt>尚未执行</dt><dd>上游构建、最终安装包与权限检查、真机输入、学习隔离测试和完整授权审计。</dd></div>
+          <div><dt>待确认</dt><dd>验证范围、Android 前端路线、输入引擎和可分发的首批数据。</dd></div>
+        </dl>
+        <p class="note">前进条件是有可复现的离线组合、可核验的授权，以及维护者确认的技术决策。</p>
+      </section>
+      <section id="view1" class="panel" hidden>
+        <div class="kicker">PHASE 1 · 计划中</div>
+        <h2>断网完成第一句中文</h2>
+        <dl class="rows">
+          <div><dt>首次使用</dt><dd>系统启用后，无须下载或编辑文件，26 键和九键都能打出“你好”。</dd></div>
+          <div><dt>连续输入</dt><dd>验证候选、整句、基础纠错，切换英文、数字和符号时结果不丢失。</dd></div>
+          <div><dt>隐私回归</dt><dd>测试设置、本机学习和清除。切换输入框后不残留，敏感场景无写入。</dd></div>
+        </dl>
+        <p class="note">逐项运行需求文档中的 A01–A09，按设备和词库版本记录结果。</p>
+      </section>
+      <section id="view2" class="panel" hidden>
+        <div class="kicker">PHASE 2 · 计划中</div>
+        <h2>减少找词和改错的操作</h2>
+        <dl class="rows">
+          <div><dt>候选质量</dt><dd>对照词库、排序、长句、模糊音、智能纠错和上下文联想。</dd></div>
+          <div><dt>更多输入</dt><dd>测试双拼、中英混输、自定义词库、快捷短语、剪贴板和表情。</dd></div>
+          <div><dt>操作效率</dt><dd>比较光标、长按、滑动、布局与主题对误触和回删的影响。</dd></div>
+        </dl>
+        <p class="note">同一设备与样本分别报告命中率和多余操作次数，不把词库差异当成引擎差异。</p>
+      </section>
+      <section id="view3" class="panel" hidden>
+        <div class="kicker">PHASE 3 · 计划中</div>
+        <h2>验证能否长期用作主力键盘</h2>
+        <dl class="rows">
+          <div><dt>性能</dt><dd>覆盖启动、候选延迟、内存、电量和不同宿主应用。</dd></div>
+          <div><dt>可访问性</dt><dd>验证读屏、无障碍操作、备份与用户主动迁移。</dd></div>
+          <div><dt>可发布性</dt><dd>自动化回归、可复现构建、GitHub Releases、安全渠道和 F-Droid 可行性。</dd></div>
+        </dl>
+        <p class="note">正式发布前，需要确认安全报告渠道、许可清单和发行包对应源码。</p>
+      </section>
+      <section id="view4" class="panel" hidden>
+        <div class="kicker">PHASE 4 · 待评估</div>
+        <h2>按真实平台需求决定共享范围</h2>
+        <dl class="rows">
+          <div><dt>桌面</dt><dd>评估 Windows、Linux 与 macOS 的系统输入接口。</dd></div>
+          <div><dt>其他平台</dt><dd>单独研究 iOS 等平台的扩展约束、分发和离线能力。</dd></div>
+          <div><dt>共享边界</dt><dd>对照词库和配置格式，以及学习与隐私约束，决定哪些逻辑值得共享。</dd></div>
+        </dl>
+        <p class="note">Android 体验稳定后再评估平台顺序。现在不提前创建跨平台工程。</p>
+      </section>
+    </div>
+    <footer>
+      <a href="files.html">← 上一页　目录规划</a>
+      <a href="../architecture.html">返回总览 →</a>
+    </footer>
+  </main>
+  <script>
+    // SPDX-License-Identifier: GPL-3.0-only
+    'use strict'
+    const choices = document.querySelectorAll('.choices button')
+    for (const choice of choices) {
+      choice.onclick = () => {
+        for (const item of choices) {
+          item.setAttribute('aria-pressed', item === choice)
+          document.getElementById(item.getAttribute('aria-controls')).hidden = item !== choice
+        }
+      }
+    }
+  </script>
+</body>
+</html>

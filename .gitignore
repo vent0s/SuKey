@@ -1,0 +1,51 @@
+# Local editors and machine settings
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
+local.properties
+.env
+.env.*
+!.env.example
+
+# Signing material
+*.keystore
+*.jks
+*.p12
+*.pem
+keystore.properties
+signing.properties
+
+# Android and native build output
+.gradle/
+.kotlin/
+.cxx/
+.externalNativeBuild/
+build/
+captures/
+*.apk
+*.aab
+*.apks
+*.hprof
+*.log
+*.so
+*.o
+*.class
+
+# Local input data and generated dictionaries
+*.userdb/
+*.userdb.txt
+*.db
+*.db-shm
+*.db-wal
+*.prism.bin
+*.table.bin
+*.reverse.bin
+
+# Disposable local previews. Keep docs/visual/ as permanent source.
+/.review/
+/tmp/review/
+/playwright-report/
+/test-results/
+node_modules/
