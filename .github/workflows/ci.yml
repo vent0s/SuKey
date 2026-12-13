@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: GPL-3.0-only
+name: SuKey checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: Privacy and documentation
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Audit reachable history and the checked-out tree
+        run: |
+          node tools/audit.mjs history
+          node tools/audit.mjs worktree
+      - name: Exercise audit safeguards with synthetic data
+        run: node tools/audit.test.mjs
+      - name: Check local links, offline handbook and license
+        run: node tools/check-docs.mjs

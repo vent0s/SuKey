@@ -1,4 +1,9 @@
 # Local editors and machine settings
+/.agents/
+/.codex/
+/.claude/
+/.aws/
+/.ssh/
 .DS_Store
 Thumbs.db
 .idea/
@@ -16,6 +21,14 @@ local.properties
 *.pem
 keystore.properties
 signing.properties
+*.key
+*.pfx
+*.ppk
+*.mobileprovision
+google-services.json
+service-account*.json
+credentials.json
+secrets.properties
 
 # Android and native build output
 .gradle/
@@ -42,6 +55,10 @@ captures/
 *.prism.bin
 *.table.bin
 *.reverse.bin
+*.userdb
+*.sqlite*
+*.dump
+*.logcat
 
 # Disposable local previews. Keep docs/visual/ as permanent source.
 /.review/
