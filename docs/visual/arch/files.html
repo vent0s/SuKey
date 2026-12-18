@@ -37,12 +37,12 @@
     </div>
     <div aria-live="polite">
       <section id="view0" class="panel">
-        <div class="kicker">已建骨架 · android/app/src/main/</div>
-        <h2>键位定义和触摸行为分开放</h2>
+        <div class="kicker">已落地 · android/app/src/main/</div>
+        <h2>键位视图和会话意图分开放</h2>
         <dl class="rows">
-          <div><dt>调整九键位置</dt><dd><code>assets/layouts/</code>　在键盘视图工作区创建可读键位布局，便于比较改动。</dd></div>
-          <div><dt>修改按键意图</dt><dd><code>java/org/sukey/ime/keyboard/</code>　已建意图契约与占位骨架，把触摸翻译为会话操作。</dd></div>
-          <div><dt>换颜色或图标</dt><dd><code>res/</code>　保存纯 XML 矢量图标、文字与全排除备份规则。</dd></div>
+          <div><dt>键盘与符号</dt><dd><code>java/org/sukey/ime/keyboard/</code>　承载双主题 26 键/九键、上滑数符、长按删词菜单与符号/Emoji 中心。</dd></div>
+          <div><dt>可读布局包</dt><dd><code>assets/layouts/</code>　预留给需要外置比较的可读键位定义，按需创建。</dd></div>
+          <div><dt>图标与清单</dt><dd><code>res/</code>　保存纯 XML 矢量图标、输入法子类型与全排除备份规则。</dd></div>
         </dl>
         <p class="note">可编辑的原创设计母稿放在仓库根目录下的 artwork/。可重复生成的导出物留在构建目录。</p>
       </section>
@@ -62,7 +62,7 @@
         <h2>让词库可以追溯和重建</h2>
         <dl class="rows">
           <div><dt>词表源文件</dt><dd><code>data/dictionaries/pinyin-simp/</code>　保存 Apache-2.0 词表纯文本源文件、许可证与校验值。</dd></div>
-          <div><dt>输入方案</dt><dd><code>android/app/src/main/assets/schemas/</code>　保存自有全拼、九键与无痕伴生方案源文件，构建期预编译入包。</dd></div>
+          <div><dt>输入方案</dt><dd><code>android/app/src/main/assets/schemas/</code>　保存自有全拼、九键与无痕方案源文件，构建期连同 OpenCC s2t 预编译入包。</dd></div>
           <div><dt>分发清单</dt><dd><code>THIRD_PARTY_NOTICES.md</code> 与 <code>licenses/</code>　已登记 librime、原生依赖及词表的锁定哈希与授权全文。</dd></div>
         </dl>
         <p class="note">构建时生成可重建的词库，随包提供离线首启数据。个人词库只留在设备私有空间。</p>

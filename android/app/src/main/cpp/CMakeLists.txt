@@ -101,8 +101,13 @@ if(WIN32)
 endif()
 
 # 6. Thin JNI bridge shared library (Android APK & Host JVM unit tests)
+find_package(Boost REQUIRED)
 add_library(sukey_rime_jni SHARED sukey_rime_jni.cpp)
-target_include_directories(sukey_rime_jni PRIVATE "${SUKEY_NATIVE_SRC_DIR}/librime/src")
+target_include_directories(sukey_rime_jni PRIVATE
+  "${SUKEY_NATIVE_SRC_DIR}/librime/src"
+  "${CMAKE_BINARY_DIR}/deps/librime/src"
+  ${Boost_INCLUDE_DIRS}
+)
 target_link_libraries(sukey_rime_jni PRIVATE rime-static)
 
 if(ANDROID)
@@ -116,6 +121,9 @@ endif()
 option(SUKEY_BUILD_HOST_TOOLS "Build host dictionary precompiler" OFF)
 if(SUKEY_BUILD_HOST_TOOLS AND NOT ANDROID)
   add_executable(sukey_dict_compiler sukey_dict_compiler.cpp)
-  target_include_directories(sukey_dict_compiler PRIVATE "${SUKEY_NATIVE_SRC_DIR}/librime/src")
-  target_link_libraries(sukey_dict_compiler PRIVATE rime-static)
+  target_include_directories(sukey_dict_compiler PRIVATE
+    "${SUKEY_NATIVE_SRC_DIR}/librime/src"
+    "${CMAKE_BINARY_DIR}/opencc-inc"
+  )
+  target_link_libraries(sukey_dict_compiler PRIVATE rime-static libopencc)
 endif()

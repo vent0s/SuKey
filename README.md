@@ -6,7 +6,7 @@
 
 SuKey is an open-source, privacy-first, cross-platform input method that aims to deliver the polished typing experience of mainstream commercial Chinese keyboards, without advertisements, tracking, bloat, or unnecessary services.
 
-**Pre-alpha · Android first.** Per [ADR 0003](docs/decisions/0003-android-route-and-engine.md), SuKey uses a lightweight custom Android frontend with a thin JNI bridge to `librime` and build-time precompiled Simplified Chinese dictionaries. The minimal offline Android engine/session skeleton is in place, while the full touch keyboard UI, settings screens and end-user release builds remain in progress. Other platforms are research targets.
+**Pre-alpha · Android first.** Per [ADR 0003](docs/decisions/0003-android-route-and-engine.md), SuKey implements a lightweight custom Android frontend with a thin JNI bridge to `librime`, build-time precompiled Simplified Chinese dictionaries and OpenCC `s2t` conversion: Mist/Graphite 26-key and nine-key touch keyboards, single-entry learned-word deletion, symbol/emoji panels, zero-account offline onboarding and one-tap personal data erase are in place with zero requested Android permissions, while airplane-mode physical device smoke testing and signed public releases remain in progress. Other platforms are research targets.
 
 ## What typing should feel like
 

@@ -23,8 +23,20 @@ SuKey 自有源码（含 Android 应用骨架、JNI 桥接、会话控制、全�
 | **yaml-cpp**<br>Rime 方案与词表 YAML 解析 | `https://github.com/jbeder/yaml-cpp` | 提交 `56e3bb550c91fd7005566f19c079cb7a503223cf` | `Copyright (c) 2008-2015 Jesse Beder`<br>`MIT` | [yaml-cpp-MIT.txt](licenses/yaml-cpp-MIT.txt) |
 | **LevelDB**<br>普通会话本地个人词频存储引擎 | `https://github.com/google/leveldb` | 提交 `bb74ef739973a70ca9f0d90788a1da89b788c0ad` | `Copyright (c) 2011 The LevelDB Authors`<br>`BSD-3-Clause` | [leveldb-BSD-3-Clause.txt](licenses/leveldb-BSD-3-Clause.txt) |
 | **marisa-trie**<br>预编译词表与音节棱镜前缀树存储 | `https://github.com/s-yata/marisa-trie` | 提交 `3e87d53b78e15f2f43783d5e376561a8c9722051`<br>归档 SHA-256 `c24516edc43be8049ef4e23e50a574d4670036fe3595c49c0f01d4d87ce58f57` | `Copyright (c) 2010-2012 Susumu Yata`<br>`BSD-2-Clause OR LGPL-2.1-or-later`（SuKey 选用 `BSD-2-Clause` 条款组合） | [marisa-trie-BSD-2-Clause-and-LGPL-2.1.txt](licenses/marisa-trie-BSD-2-Clause-and-LGPL-2.1.txt) |
-| **OpenCC（核心库）**<br>`librime` 编译期依赖的简繁转换核心库（首版未打包繁简转换词表数据） | `https://github.com/BYVoid/OpenCC` | 提交 `025f371dc76b598d77384fbdab90c937471844d8`<br>归档 SHA-256 `8b27931630abab1136b7c3ee920e4a95e78cb84a3cab4670198172bc82104844` | `Copyright 2010-2020 Carbo Kuo and contributors`<br>`Apache-2.0` | [opencc-Apache-2.0.txt](licenses/opencc-Apache-2.0.txt) |
+| **OpenCC（核心库）**<br>为 `librime` 提供简繁转换，随包词典见下表 | `https://github.com/BYVoid/OpenCC` | 提交 `025f371dc76b598d77384fbdab90c937471844d8`<br>归档 SHA-256 `8b27931630abab1136b7c3ee920e4a95e78cb84a3cab4670198172bc82104844` | `Copyright 2010-2020 Carbo Kuo and contributors`<br>`Apache-2.0` | [opencc-Apache-2.0.txt](licenses/opencc-Apache-2.0.txt) |
 
-## 3. 项目许可证声明
+## 3. OpenCC 简繁转换词典
+
+下列源文件来自上述锁定版本的 [OpenCC 词典目录](https://github.com/BYVoid/OpenCC/tree/025f371dc76b598d77384fbdab90c937471844d8/data/dictionary)，文件头均声明 [Apache-2.0](licenses/opencc-Apache-2.0.txt)。作者见上游 [AUTHORS](https://github.com/BYVoid/OpenCC/blob/025f371dc76b598d77384fbdab90c937471844d8/AUTHORS)。兼容汉字表的文件头还注明数据源为 UnicodeData.txt。
+
+| 源文件 | 用途 | 源文件 SHA-256 |
+| --- | --- | --- |
+| `STPhrases.txt` | 词组简转繁 | `f6eab5e5c6dd7640597878d3dfc6599ee1279d2bc91561eadd8e114194e2925a` |
+| `STCharacters.txt` | 单字简转繁 | `a0ca1601c70648cf48b33c3c6210ccbecc5c7eead4b4c3daf76587ba2c03582b` |
+| `CJK_Compatibility_Ideographs.txt` | 兼容汉字规范化 | `663cc10b7de7c7cee3ff9df1ee963977d6c26c00b23f8fe670fab481283ed4f9` |
+
+构建时由 [词典编译器](android/app/src/main/cpp/sukey_dict_compiler.cpp) 将原始词条转换为同名 `.ocd2` 文件，不修改源文件。三个词典与 SuKey 生成的 `sukey_s2t.json` 一起存入 APK 的 `assets/rime/opencc/`。应用内可在“设置 → 开源声明”查看授权摘要。
+
+## 4. 项目许可证声明
 
 根目录 [LICENSE](LICENSE) 是 Free Software Foundation 发布的 [GNU GPLv3 官方纯文本](https://www.gnu.org/licenses/gpl-3.0.txt)的逐字副本，用于声明 SuKey 自有代码的开源授权。

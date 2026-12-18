@@ -7,6 +7,7 @@ data class CandidateItem(
   val index: Int,
   val text: String,
   val comment: String = "",
+  val isUserPhrase: Boolean = false,
 )
 
 data class EngineSnapshot(
@@ -35,11 +36,31 @@ interface InputEngine {
     input: String,
   ): EngineSnapshot
 
+  fun getSnapshot(
+    schema: EngineSchemaKind,
+    mode: EngineSessionMode,
+  ): EngineSnapshot
+
   fun selectCandidate(
     schema: EngineSchemaKind,
     mode: EngineSessionMode,
     index: Int,
   ): EngineSnapshot
+
+  fun deleteCandidate(
+    schema: EngineSchemaKind,
+    mode: EngineSessionMode,
+    index: Int,
+  ): Pair<Boolean, EngineSnapshot>
+
+  fun pinCandidate(
+    schema: EngineSchemaKind,
+    mode: EngineSessionMode,
+    query: String,
+    index: Int,
+  ): Pair<Boolean, EngineSnapshot>
+
+  fun setTraditionalMode(enabled: Boolean)
 
   fun confirmCommit(
     schema: EngineSchemaKind,

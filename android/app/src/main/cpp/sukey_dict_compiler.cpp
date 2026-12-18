@@ -1,25 +1,95 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Build-time offline dictionary and schema precompiler for SuKey.
+// Build-time offline Rime dictionary, schema, and OpenCC s2t asset precompiler for SuKey.
+#include <opencc/DictConverter.hpp>
 #include <rime_api.h>
 
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace fs = std::filesystem;
 
+namespace {
+
+bool CompileOpenCcAssets(const fs::path& opencc_src_dict_dir, const fs::path& opencc_out_dir) {
+  fs::create_directories(opencc_out_dir);
+
+  const std::vector<std::string> dict_names = {
+      "CJK_Compatibility_Ideographs",
+      "STPhrases",
+      "STCharacters",
+  };
+
+  for (const auto& name : dict_names) {
+    const fs::path in_txt = opencc_src_dict_dir / (name + ".txt");
+    const fs::path out_ocd2 = opencc_out_dir / (name + ".ocd2");
+    if (!fs::is_regular_file(in_txt)) {
+      std::cerr << "Missing OpenCC source dictionary: " << name << ".txt\n";
+      return false;
+    }
+    try {
+      opencc::ConvertDictionary(in_txt.u8string(), out_ocd2.u8string(), "text", "ocd2");
+    } catch (const std::exception& ex) {
+      std::cerr << "OpenCC dictionary conversion failed for " << name << ": " << ex.what() << "\n";
+      return false;
+    }
+    if (!fs::is_regular_file(out_ocd2) || fs::file_size(out_ocd2) == 0) {
+      std::cerr << "Empty compiled OpenCC dictionary: " << name << ".ocd2\n";
+      return false;
+    }
+  }
+
+  const fs::path cfg_path = opencc_out_dir / "sukey_s2t.json";
+  std::ofstream cfg(cfg_path, std::ios::binary | std::ios::trunc);
+  if (!cfg) {
+    std::cerr << "Failed to write sukey_s2t.json\n";
+    return false;
+  }
+  cfg << "{\n"
+      << "  \"name\": \"SuKey Simplified to Traditional Chinese (OpenCC Standard)\",\n"
+      << "  \"normalization\": [\n"
+      << "    { \"dict\": { \"type\": \"ocd2\", \"file\": \"CJK_Compatibility_Ideographs.ocd2\" } }\n"
+      << "  ],\n"
+      << "  \"conversion_chain\": [\n"
+      << "    {\n"
+      << "      \"dict\": {\n"
+      << "        \"type\": \"group\",\n"
+      << "        \"match_policy\": \"short_circuit\",\n"
+      << "        \"dicts\": [\n"
+      << "          { \"type\": \"ocd2\", \"file\": \"STPhrases.ocd2\" },\n"
+      << "          { \"type\": \"ocd2\", \"file\": \"STCharacters.ocd2\" }\n"
+      << "        ]\n"
+      << "      }\n"
+      << "    }\n"
+      << "  ]\n"
+      << "}\n";
+  cfg.close();
+  return fs::is_regular_file(cfg_path) && fs::file_size(cfg_path) > 0;
+}
+
+}  // namespace
+
 int main(int argc, char* argv[]) {
-  if (argc != 3) {
-    std::cerr << "Usage: sukey_dict_compiler <shared_input_dir> <temp_user_dir>\n";
+  if (argc != 4) {
+    std::cerr << "Usage: sukey_dict_compiler <shared_input_dir> <temp_user_dir> <opencc_src_dict_dir>\n";
     return 2;
   }
 
   const fs::path shared_dir = fs::absolute(fs::path(argv[1]));
   const fs::path user_dir = fs::absolute(fs::path(argv[2]));
+  const fs::path opencc_src_dir = fs::absolute(fs::path(argv[3]));
   const fs::path build_out_dir = shared_dir / "build";
+  const fs::path opencc_out_dir = shared_dir / "opencc";
+
   fs::create_directories(build_out_dir);
   fs::create_directories(user_dir);
+
+  if (!CompileOpenCcAssets(opencc_src_dir, opencc_out_dir)) {
+    return 1;
+  }
 
   const std::string shared_str = shared_dir.string();
   const std::string user_str = user_dir.string();
@@ -74,6 +144,6 @@ int main(int argc, char* argv[]) {
     }
   }
 
-  std::cout << "Successfully precompiled SuKey Rime dictionaries and schemas.\n";
+  std::cout << "Successfully precompiled SuKey Rime dictionaries, schemas, and OpenCC s2t assets.\n";
   return 0;
 }

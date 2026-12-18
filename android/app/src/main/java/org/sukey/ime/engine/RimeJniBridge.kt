@@ -27,13 +27,22 @@ internal object RimeJniBridge {
   /**
    * Replaces composition input in the session bound to [schemaId] and returns an encoded array:
    * `[0] = rawInput`, `[1] = preedit`, `[2] = committedText (or empty)`,
-   * followed by pairs `[text_i, comment_i]` for each candidate.
+   * followed by triples `[text_i, comment_i, isUserPhrase_i ("1"|"0")]` for each candidate.
    */
   @JvmStatic
   external fun nativeReplaceInput(schemaId: String, input: String, maxCandidates: Int): Array<String>
 
   @JvmStatic
+  external fun nativeGetSnapshot(schemaId: String, maxCandidates: Int): Array<String>
+
+  @JvmStatic
   external fun nativeSelectCandidate(schemaId: String, index: Int, maxCandidates: Int): Array<String>
+
+  @JvmStatic
+  external fun nativeDeleteCandidate(schemaId: String, index: Int): Boolean
+
+  @JvmStatic
+  external fun nativeSetTraditional(enabled: Boolean)
 
   @JvmStatic
   external fun nativeConfirmCommit(schemaId: String)

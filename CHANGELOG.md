@@ -2,6 +2,17 @@
 
 ## 未发布 · Pre-alpha
 
+### 2026-12-19
+
+- 密码框中的退格、光标跳转与清空操作交由编辑器处理，避免读取输入内容。密码框停用按键预览，切换输入框时清除旧气泡。
+- 仅在允许学习且上屏成功后更新最近表情。密码框、禁止学习和关闭学习时展示默认表情。补充 OpenCC 三份随包词典的[来源与校验值](THIRD_PARTY_NOTICES.md)。
+
+### 2026-12-14
+
+- 完成 `phase1-keyboard-and-session` 与 `phase1-privacy-and-settings` 第一阶段落地：在薄 JNI 扩展单条个人词删除与构建期预编译 OpenCC `s2t` 词组级简繁词典（通过 `CS-01`/`02`/`06` 与 `KS-01` 原生 JUnit 回归）；在 `org.sukey.ime.keyboard` 实现雾白/石墨双主题 26 键（三排上滑输数符、双标点夹空格）与九键（左栏选音）、多行候选展开、长按候选悬浮菜单（单条删本地词/置顶）、`123` 数字层、9 类特殊符号与 7 类 Emoji 中心（无颜文字，带选完回键盘/锁定面板开关）、单手模式、`I 光标` 编辑面板及防遗留定时器退格保护；在 `org.sukey.ime.settings` 实现零账号三步启用向导、短缓冲 PCM 按键音效与零权限系统触感振动、学习开关、一键彻底清除（物理删除 `userdb` 与最近表情）及离线开源声明页。Debug 与 Release（双架构 `11.11 MiB`）APK 经 `aapt2` 校验均保持 `0` 项权限申请与 `allowBackup="false"`。
+- 记录 [ADR 0004 神经网络轨迹手写输入演进提案](docs/decisions/0004-neural-handwriting-route.md)（Phase 1 暂缓手写，Phase 2 评估用户自托管无状态轨迹推理过渡并最终收敛至 `3–10 MB` 端侧纯离线部署，默认离线版保持零 `INTERNET` 权限），同步更新 [产品路线图](docs/product/roadmap.md)、[隐私承诺](PRIVACY.md) 与 [离线架构手册](docs/visual/arch/progress.html)。
+- 完成去商业化主流标杆本地交互原型定稿，并将 26 键上滑、长按候选单条删本地词、OpenCC 词组级简繁切换、9 类特殊符号与 Emoji 中心、按键音效与振动等规格同步写入 [实施规划工作区索引](devSchedule/README.md) 的 Phase 1 工作区。
+
 ### 2026-12-13
 
 - 建立中英文项目入口、产品范围、分阶段验收计划和协作流程。

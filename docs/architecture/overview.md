@@ -2,7 +2,7 @@
 
 [离线交互手册](../visual/architecture.html) · [验收用例](../product/requirements.md) · [决策记录](../decisions/README.md)
 
-当前处于 **Phase 1 第一步（工程骨架与离线引擎首包已打通）**。依据 [ADR 0003](../decisions/0003-android-route-and-engine.md)，Android 应用包名为 `org.sukey.ime`，使用 Kotlin + Gradle + CMake/JNI 接入 `librime` 与构建期预编译的 `rime-pinyin-simp`，五个职责包集中在同一应用模块内，完整触控键盘与设置视图将在后续工作区展开。
+当前处于 **Phase 1（双布局离线键盘与设置向导已落地，待飞行模式真机收官冒烟）**。依据 [ADR 0003](../decisions/0003-android-route-and-engine.md)，Android 应用包名为 `org.sukey.ime`，使用 Kotlin + Gradle + CMake/JNI 接入 `librime`、构建期预编译的 `rime-pinyin-simp` 与 OpenCC `s2t` 词组级简繁词典，五个职责包集中在同一应用模块内。
 
 ## 一次输入由谁负责
 
@@ -34,23 +34,23 @@
 
 ## 当前工程与按需创建的目录
 
-已落地最小工程骨架与词表目录；`assets/layouts/`、`androidTest/` 与 `artwork/` 保持在首次有真实文件时再创建。
+已落地单模块五职责包实现与词表目录；`assets/layouts/`、`androidTest/` 与 `artwork/` 保持在首次有真实文件时再创建。
 
 ```text
 android/app/src/
   main/
-    AndroidManifest.xml         零联网权限、allowBackup="false" 与系统输入法服务
-    cpp/                        薄 JNI 桥接（sukey_rime_jni）与宿主机词表预编译器
+    AndroidManifest.xml         零权限申请、allowBackup="false"、系统输入法服务与桌面设置入口
+    cpp/                        薄 JNI 桥接（含单条删本地词与简繁开关）及宿主机 Rime/OpenCC 预编译器
     java/org/sukey/ime/         Kotlin 代码，按五项职责分包
-      ime/                      输入框生命周期、预编译资产部署与上屏
-      keyboard/                 按键意图契约与键盘视图（当前为最小占位骨架）
-      session/                  拼写、九键音节筛选锁定、选词版本与回滚控制
-      engine/                   librime 薄桥接与普通/无痕双态方案隔离
-      settings/                 无备份本地偏好与彻底清除个人词库入口
-    res/                        字符串、纯 XML 矢量图标与全排除备份规则
-    assets/layouts/             随包的可读键位定义（待键盘视图工作区创建）
-    assets/schemas/             自有 GPL-3.0-only 全拼、九键及无痕伴生方案源文件
-  test/                         加载真实原生 librime 的 CS-01/02/06 会话自动化回归
+      ime/                      输入框生命周期、预编译资产部署、光标编辑与上屏
+      keyboard/                 双主题 26 键/九键视图、上滑数符、长按删词气泡与符号/Emoji 中心
+      session/                  拼写、九键音节筛选锁定、简繁/子面板状态、选词版本与回滚控制
+      engine/                   librime 薄桥接、OpenCC 简繁控制与普通/无痕双态方案隔离
+      settings/                 三步离线向导、短缓冲按键音效/无权限触感、无备份偏好与彻底清除入口
+    res/                        字符串、纯 XML 矢量图标、输入法子类型与全排除备份规则
+    assets/layouts/             随包的可读键位定义（待按需外置）
+    assets/schemas/             自有 GPL-3.0-only 全拼、九键及无痕伴生方案源文件（接入 OpenCC s2t）
+  test/                         加载真实原生 librime + OpenCC 的 CS-01/02/06 与 KS-01 自动化回归
   androidTest/                  输入框、权限、离线与兼容性设备验证（待按需创建）
 data/dictionaries/pinyin-simp/  Apache-2.0 词表纯文本源文件、许可证与来源清单
 licenses/                       随包编译的第三方 C++ 组件完整许可证原文

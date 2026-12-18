@@ -33,6 +33,9 @@ class SuKeyEngineAndSessionTest {
     assertTrue("Precompiled table.bin must exist", File(sharedRimeDir, "build/pinyin_simp.table.bin").isFile)
     assertTrue("Precompiled 26-key prism.bin must exist", File(sharedRimeDir, "build/sukey_pinyin.prism.bin").isFile)
     assertTrue("Precompiled 9-key prism.bin must exist", File(sharedRimeDir, "build/sukey_t9_pinyin.prism.bin").isFile)
+    assertTrue("Precompiled OpenCC sukey_s2t.json must exist", File(sharedRimeDir, "opencc/sukey_s2t.json").isFile)
+    assertTrue("Precompiled OpenCC STPhrases.ocd2 must exist", File(sharedRimeDir, "opencc/STPhrases.ocd2").isFile)
+    assertTrue("Precompiled OpenCC STCharacters.ocd2 must exist", File(sharedRimeDir, "opencc/STCharacters.ocd2").isFile)
 
     tempUserRoot = Files.createTempDirectory("sukey-rime-unit-").toFile()
     val userRimeDir = File(tempUserRoot, "rime-user")
@@ -64,7 +67,6 @@ class SuKeyEngineAndSessionTest {
 
   @Test
   fun cs01_fullPinyin26KeyAndNineKey64426ProduceNiHaoAndSingleCommit() {
-    // 1. 26-key full Pinyin: nihao -> 你好
     session.startSession(InputScene.NORMAL, LayoutMode.QWERTY_26, userLearningEnabled = true)
     val qwertyState = session.onTextSequence("nihao")
     val qwertyTexts = qwertyState.candidates.take(9).map { it.text }
@@ -76,11 +78,9 @@ class SuKeyEngineAndSessionTest {
     assertEquals("", afterSelect26.rawInput)
     assertTrue(afterSelect26.candidates.isEmpty())
 
-    // Backspace after commit should not consume composition (delegates to editor delete)
     val (consumedAfterCommit, _) = session.onBackspace()
     assertFalse(consumedAfterCommit)
 
-    // 2. 9-key T9 Pinyin: 64426 -> 你好
     committedHistory.clear()
     session.switchLayout(LayoutMode.PINYIN_T9)
     val t9State = session.onTextSequence("64426")
@@ -97,7 +97,6 @@ class SuKeyEngineAndSessionTest {
   fun cs02_nineKeyAmbiguity64And9464SyllableLockAndBackspaceUnlock() {
     session.startSession(InputScene.NORMAL, LayoutMode.PINYIN_T9, userLearningEnabled = true)
 
-    // 1. Ambiguous 64 -> ni vs mi
     val s64 = session.onTextSequence("64")
     assertTrue("Syllable options for 64 must include ni", "ni" in s64.syllableOptions)
     assertTrue("Syllable options for 64 must include mi", "mi" in s64.syllableOptions)
@@ -107,7 +106,6 @@ class SuKeyEngineAndSessionTest {
     assertTrue("Locking 'ni' must surface 你", lockedNi.candidates.any { it.text == "你" })
     assertFalse("Locking 'ni' must exclude 米", lockedNi.candidates.take(5).any { it.text == "米" })
 
-    // Backspace unlocks 'ni' back to raw '64' without switching to 26-key layout
     val (consumedUnlock, unlocked64) = session.onBackspace()
     assertTrue(consumedUnlock)
     assertTrue(unlocked64.lockedSyllables.isEmpty())
@@ -118,7 +116,6 @@ class SuKeyEngineAndSessionTest {
     assertTrue("Locking 'mi' must surface 米", lockedMi.candidates.any { it.text == "米" })
     assertFalse("Locking 'mi' must exclude 你", lockedMi.candidates.take(5).any { it.text == "你" })
 
-    // 2. Ambiguous 9464 -> xing vs ying
     session.startSession(InputScene.NORMAL, LayoutMode.PINYIN_T9, userLearningEnabled = true)
     val s9464 = session.onTextSequence("9464")
     assertTrue("Syllable options for 9464 must include xing", "xing" in s9464.syllableOptions)
@@ -134,7 +131,6 @@ class SuKeyEngineAndSessionTest {
 
   @Test
   fun cs06_dualSessionLearningIsolationRollbackCredentialPassThroughAndErase() {
-    // 1. Credential scene classification and direct pass-through (zero candidates, zero engine learning)
     val credentialScene = EditorSceneClassifier.classify(
       inputType = EditorSceneClassifier.TYPE_CLASS_TEXT or 0x00000080,
       imeOptions = 0,
@@ -148,7 +144,6 @@ class SuKeyEngineAndSessionTest {
     assertEquals(listOf("a", "b", "c", "1"), committedHistory)
     committedHistory.clear()
 
-    // Helper that composes a custom 4-character synthetic phrase step by step in the active session
     fun composeSyntheticPhrase(pinyin: String, chars: List<String>) {
       var st = session.onTextSequence(pinyin)
       for (targetChar in chars) {
@@ -158,7 +153,6 @@ class SuKeyEngineAndSessionTest {
       }
     }
 
-    // 2. Failed commitText must rollback pending transaction and NOT pollute userdb
     session.startSession(InputScene.NORMAL, LayoutMode.QWERTY_26, userLearningEnabled = true)
     allowCommitDelivery = false
     repeat(3) {
@@ -174,7 +168,6 @@ class SuKeyEngineAndSessionTest {
     )
     session.finishSession()
 
-    // 3. Normal editor with learning enabled learns synthetic phrase after confirmed commit
     session.startSession(InputScene.NORMAL, LayoutMode.QWERTY_26, userLearningEnabled = true)
     composeSyntheticPhrase("sujianceshi", listOf("素", "键", "测", "试"))
     assertEquals(listOf("素键测试"), committedHistory)
@@ -186,7 +179,6 @@ class SuKeyEngineAndSessionTest {
     )
     session.finishSession()
 
-    // 4. IME_FLAG_NO_PERSONALIZED_LEARNING must NEITHER read NOR write personal userdb
     val noLearnScene = EditorSceneClassifier.classify(
       inputType = EditorSceneClassifier.TYPE_CLASS_TEXT,
       imeOptions = EditorSceneClassifier.IME_FLAG_NO_PERSONALIZED_LEARNING,
@@ -201,7 +193,6 @@ class SuKeyEngineAndSessionTest {
     )
     session.finishSession()
 
-    // Compose another synthetic phrase inside NO_PERSONALIZED_LEARNING and verify zero write
     committedHistory.clear()
     session.startSession(noLearnScene, LayoutMode.QWERTY_26, userLearningEnabled = true)
     composeSyntheticPhrase("ceshisujian", listOf("测", "试", "素", "键"))
@@ -216,7 +207,6 @@ class SuKeyEngineAndSessionTest {
     )
     session.finishSession()
 
-    // 5. Turning learning switch OFF also isolates personal userdb; stale epoch cannot commit
     preferences.setLearningEnabled(false, session)
     val stateEpochA = session.startSession(
       InputScene.NORMAL,
@@ -229,13 +219,11 @@ class SuKeyEngineAndSessionTest {
       offQuery.candidates.any { it.text == "素键测试" },
     )
 
-    // Switch editor (advancing epoch) and confirm stale epoch selection is dropped
     committedHistory.clear()
     session.startSession(InputScene.NORMAL, LayoutMode.QWERTY_26, userLearningEnabled = true)
     session.selectCandidate(index = 0, expectedEditorEpoch = stateEpochA.editorEpoch)
     assertTrue("Stale editor epoch selection must be rejected", committedHistory.isEmpty())
 
-    // 6. Full personal data erasure restores clean baseline even when learning is re-enabled
     preferences.setLearningEnabled(true, session)
     assertTrue("clearAllPersonalData must succeed", preferences.clearAllPersonalData(engine, session))
 
@@ -244,6 +232,150 @@ class SuKeyEngineAndSessionTest {
     assertFalse(
       "clearAllPersonalData must erase 素键测试 and restore clean baseline",
       afterErase.candidates.any { it.text == "素键测试" },
+    )
+  }
+
+  @Test
+  fun recentEmojiRequiresSuccessfulDeliveryAndPersonalization() {
+    session.startSession(InputScene.NORMAL, userLearningEnabled = true)
+    val (delivered, normal) = session.onSymbolText("🌙")
+    assertTrue(delivered)
+    preferences.recordRecentEmoji("🌙", normal.learningPermitted)
+    assertEquals("🌙", preferences.getRecentEmojis(normal.learningPermitted).first())
+
+    allowCommitDelivery = false
+    assertFalse(session.onSymbolText("🎁").first)
+    allowCommitDelivery = true
+    for (scene in listOf(InputScene.PASSWORD, InputScene.NO_PERSONALIZED_LEARNING, InputScene.NORMAL)) {
+      val restricted = session.startSession(scene, userLearningEnabled = scene != InputScene.NORMAL)
+      assertFalse(restricted.learningPermitted)
+      assertEquals(LocalPreferences.DEFAULT_RECENT_EMOJIS, preferences.getRecentEmojis(restricted.learningPermitted))
+      preferences.recordRecentEmoji("🎁", restricted.learningPermitted)
+    }
+    val reloaded = LocalPreferences(File(tempUserRoot, "prefs/sukey.properties"))
+    assertEquals("🌙", reloaded.getRecentEmojis(learningPermitted = true).first())
+    assertFalse("🎁" in reloaded.getRecentEmojis(learningPermitted = true))
+  }
+
+  @Test
+  fun ks01_singleLearnedCandidateDeletionPinningAndSafetyGuards() {
+    session.startSession(InputScene.NORMAL, LayoutMode.QWERTY_26, userLearningEnabled = true)
+
+    // 1. Builtin system dictionary candidate must NOT be deletable
+    val builtinNiHao = session.onTextSequence("nihao")
+    val builtinIdx = builtinNiHao.candidates.indexOfFirst { it.text == "你好" }
+    assertTrue(builtinIdx >= 0)
+    assertFalse("Builtin dictionary candidate must not be flagged isUserPhrase", builtinNiHao.candidates[builtinIdx].isUserPhrase)
+    val (deletedBuiltin, afterBuiltinAttempt) = session.deleteLearnedCandidate(builtinIdx)
+    assertFalse("Deleting builtin dictionary entry must be rejected", deletedBuiltin)
+    assertTrue("Builtin 你好 must remain present", afterBuiltinAttempt.candidates.any { it.text == "你好" })
+    session.resetComposition()
+
+    // 2. Compose custom phrase 素键测试, confirm it is flagged isUserPhrase, then delete ONLY that single word
+    var st = session.onTextSequence("sujianceshi")
+    for (ch in listOf("素", "键", "测", "试")) {
+      val idx = st.candidates.indexOfFirst { it.text == ch }
+      assertTrue(idx >= 0)
+      st = session.selectCandidate(idx)
+    }
+
+    val learnedState = session.onTextSequence("sujianceshi")
+    val learnedIdx = learnedState.candidates.indexOfFirst { it.text == "素键测试" }
+    assertTrue("Learned phrase 素键测试 must appear, actual=${learnedState.candidates.take(5)}", learnedIdx >= 0)
+    assertTrue("Learned phrase 素键测试 must carry isUserPhrase=true", learnedState.candidates[learnedIdx].isUserPhrase)
+
+    // Incognito session must reject deleteLearnedCandidate
+    session.startSession(InputScene.NO_PERSONALIZED_LEARNING, LayoutMode.QWERTY_26, userLearningEnabled = true)
+    session.onTextSequence("nihao")
+    val (deletedInIncognito, _) = session.deleteLearnedCandidate(0)
+    assertFalse("Incognito session must reject deleteLearnedCandidate", deletedInIncognito)
+
+    // Back in normal session: delete 素键测试 in-place while composing
+    session.startSession(InputScene.NORMAL, LayoutMode.QWERTY_26, userLearningEnabled = true)
+    val beforeDel = session.onTextSequence("sujianceshi")
+    val delIdx = beforeDel.candidates.indexOfFirst { it.text == "素键测试" }
+    assertTrue(delIdx >= 0)
+    val (deletedOk, afterDel) = session.deleteLearnedCandidate(delIdx)
+    assertTrue("Single user phrase deletion must succeed", deletedOk)
+    assertEquals("Active rawInput must stay intact after candidate deletion", "sujianceshi", afterDel.rawInput)
+    assertFalse(
+      "Deleted user phrase 素键测试 must disappear immediately from candidates: ${afterDel.candidates.take(5)}",
+      afterDel.candidates.any { it.text == "素键测试" },
+    )
+    session.resetComposition()
+
+    // 3. Pin a non-primary single-syllable candidate to #0 without committing to editor, then unpin/delete it
+    committedHistory.clear()
+    val niBeforePin = session.onTextSequence("ni")
+    assertTrue(niBeforePin.candidates.size >= 3)
+    val targetPinWord = niBeforePin.candidates[2].text
+    val (pinnedOk, niAfterPin) = session.pinCandidateToTop(2)
+    assertTrue("Pinning candidate must succeed", pinnedOk)
+    assertTrue("Pinning must NOT commit text to editor", committedHistory.isEmpty())
+    assertEquals("Pinned candidate must move to #0", targetPinWord, niAfterPin.candidates.first().text)
+    assertTrue("Pinned candidate must now be marked isUserPhrase", niAfterPin.candidates.first().isUserPhrase)
+
+    val (unpinnedOk, niAfterUnpin) = session.deleteLearnedCandidate(0)
+    assertTrue("Deleting pinned candidate must restore default baseline", unpinnedOk)
+    assertFalse(niAfterUnpin.candidates.first().text == targetPinWord && niAfterUnpin.candidates.first().isUserPhrase)
+  }
+
+  @Test
+  fun ks01_openCcPhraseLevelSimplifiedToTraditionalAndMidCompositionSwitch() {
+    // 1. Mid-composition switch from Simplified to Traditional
+    session.startSession(
+      InputScene.NORMAL,
+      LayoutMode.QWERTY_26,
+      userLearningEnabled = true,
+      initialTraditional = false,
+    )
+    val simpSentence = session.onTextSequence("jintiantianqihenhao")
+    assertTrue(
+      "Simplified sentence must contain 今天天气很好, actual=${simpSentence.candidates.take(5).map { it.text }}",
+      simpSentence.candidates.take(5).any { it.text == "今天天气很好" },
+    )
+
+    val tradMidSwitch = session.setTraditionalMode(true)
+    assertTrue(tradMidSwitch.traditionalMode)
+    assertEquals("jintiantianqihenhao", tradMidSwitch.rawInput)
+    assertTrue(
+      "Mid-composition Traditional switch must convert to 今天天氣很好, actual=${tradMidSwitch.candidates.take(5).map { it.text }}",
+      tradMidSwitch.candidates.take(5).any { it.text == "今天天氣很好" },
+    )
+    session.resetComposition()
+
+    // 2. OpenCC phrase-level polysemy disambiguation: 發現 vs 頭髮 vs 後面
+    val faXian = session.onTextSequence("faxian")
+    assertTrue(
+      "OpenCC must convert 发现 -> 發現, actual=${faXian.candidates.take(5).map { it.text }}",
+      faXian.candidates.take(5).any { it.text == "發現" },
+    )
+    session.resetComposition()
+
+    val touFa = session.onTextSequence("toufa")
+    assertTrue(
+      "OpenCC must disambiguate 头发 -> 頭髮 (not 頭發), actual=${touFa.candidates.take(5).map { it.text }}",
+      touFa.candidates.take(5).any { it.text == "頭髮" },
+    )
+    assertFalse(
+      "OpenCC must NOT misconvert 头发 to 頭發",
+      touFa.candidates.take(3).any { it.text == "頭發" },
+    )
+    session.resetComposition()
+
+    val houMian = session.onTextSequence("houmian")
+    assertTrue(
+      "OpenCC must disambiguate 后面 -> 後面, actual=${houMian.candidates.take(5).map { it.text }}",
+      houMian.candidates.take(5).any { it.text == "後面" },
+    )
+    session.resetComposition()
+
+    // 3. Nine-key (T9) Traditional output also works via shared OpenCC filter
+    session.switchLayout(LayoutMode.PINYIN_T9)
+    val t9FaXian = session.onTextSequence("329426")
+    assertTrue(
+      "9-key 329426 in Traditional mode must surface 發現, actual=${t9FaXian.candidates.take(8).map { it.text }}",
+      t9FaXian.candidates.take(8).any { it.text == "發現" },
     )
   }
 }

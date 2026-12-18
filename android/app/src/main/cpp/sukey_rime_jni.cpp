@@ -1,28 +1,59 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include <jni.h>
+#include <rime/candidate.h>
+#include <rime/composition.h>
+#include <rime/context.h>
+#include <rime/menu.h>
+#include <rime/service.h>
 #include <rime_api.h>
 
 #include <cstdint>
 #include <mutex>
 #include <string>
 #include <unordered_map>
-#include <utility>
 #include <vector>
 
 namespace {
 
-constexpr int kXkReturn = 0xff0d;
 constexpr int kXkBackSpace = 0xff08;
 constexpr int kXkEscape = 0xff1b;
+
+struct CandidateTuple {
+  std::string text;
+  std::string comment;
+  bool is_user_phrase = false;
+};
 
 std::mutex g_mutex;
 bool g_setup_called = false;
 bool g_initialized = false;
+bool g_traditional_mode = false;
 std::string g_shared_dir;
 std::string g_user_dir;
 std::string g_prebuilt_dir;
 std::string g_staging_dir;
 std::unordered_map<std::string, RimeSessionId> g_sessions;
+
+bool IsCleanSchemaId(const std::string& schema_id) {
+  return schema_id.size() >= 6 &&
+         schema_id.compare(schema_id.size() - 6, 6, "_clean") == 0;
+}
+
+bool IsUserPhraseCandidateLocked(RimeSessionId sid, size_t index) {
+  if (sid == 0) return false;
+  rime::an<rime::Session> session(rime::Service::instance().GetSession(sid));
+  if (!session) return false;
+  rime::Context* ctx = session->context();
+  if (!ctx || !ctx->HasMenu() || ctx->composition().empty()) return false;
+  const auto& menu = ctx->composition().back().menu;
+  if (!menu) return false;
+  auto cand = menu->GetCandidateAt(index);
+  if (!cand) return false;
+  auto genuine = rime::Candidate::GetGenuineCandidate(cand);
+  if (!genuine) return false;
+  const std::string& t = genuine->type();
+  return t == "user_phrase" || t == "user_table";
+}
 
 std::string JStringToUtf8(JNIEnv* env, jstring jstr) {
   if (!jstr) return {};
@@ -116,16 +147,16 @@ void DestroyAllSessionsLocked(RimeApi* api) {
 RimeSessionId GetOrCreateSessionLocked(RimeApi* api, const std::string& schema_id) {
   auto it = g_sessions.find(schema_id);
   if (it != g_sessions.end() && it->second != 0 && api->find_session(it->second)) {
+    api->set_option(it->second, "traditionalization", g_traditional_mode ? True : False);
     return it->second;
   }
   RimeSessionId sid = api->create_session();
   if (sid == 0) return 0;
   api->select_schema(sid, schema_id.c_str());
-  // Ensure clean schemas also activate librime's runtime private_mode belt-and-suspenders guard.
-  const bool is_clean = schema_id.size() >= 6 &&
-                        schema_id.compare(schema_id.size() - 6, 6, "_clean") == 0;
+  const bool is_clean = IsCleanSchemaId(schema_id);
   api->set_option(sid, "private_mode", is_clean ? True : False);
   api->set_option(sid, "ascii_mode", False);
+  api->set_option(sid, "traditionalization", g_traditional_mode ? True : False);
   g_sessions[schema_id] = sid;
   return sid;
 }
@@ -137,7 +168,7 @@ jobjectArray BuildSnapshotArrayLocked(JNIEnv* env,
   std::string raw_input;
   std::string preedit;
   std::string committed;
-  std::vector<std::pair<std::string, std::string>> candidates;
+  std::vector<CandidateTuple> candidates;
 
   if (sid != 0 && api->find_session(sid)) {
     RIME_STRUCT(RimeCommit, commit);
@@ -162,9 +193,11 @@ jobjectArray BuildSnapshotArrayLocked(JNIEnv* env,
       if (api->candidate_list_begin(sid, &iter)) {
         int count = 0;
         while (count < max_candidates && api->candidate_list_next(&iter)) {
-          std::string text = iter.candidate.text ? iter.candidate.text : "";
-          std::string comment = iter.candidate.comment ? iter.candidate.comment : "";
-          candidates.emplace_back(std::move(text), std::move(comment));
+          CandidateTuple item;
+          item.text = iter.candidate.text ? iter.candidate.text : "";
+          item.comment = iter.candidate.comment ? iter.candidate.comment : "";
+          item.is_user_phrase = IsUserPhraseCandidateLocked(sid, static_cast<size_t>(count));
+          candidates.push_back(std::move(item));
           ++count;
         }
         api->candidate_list_end(&iter);
@@ -173,7 +206,7 @@ jobjectArray BuildSnapshotArrayLocked(JNIEnv* env,
   }
 
   jclass string_cls = env->FindClass("java/lang/String");
-  const jsize total_len = static_cast<jsize>(3 + candidates.size() * 2);
+  const jsize total_len = static_cast<jsize>(3 + candidates.size() * 3);
   jobjectArray arr = env->NewObjectArray(total_len, string_cls, nullptr);
   if (!arr) return nullptr;
 
@@ -188,8 +221,9 @@ jobjectArray BuildSnapshotArrayLocked(JNIEnv* env,
   set_elem(2, committed);
   jsize pos = 3;
   for (const auto& cand : candidates) {
-    set_elem(pos++, cand.first);
-    set_elem(pos++, cand.second);
+    set_elem(pos++, cand.text);
+    set_elem(pos++, cand.comment);
+    set_elem(pos++, cand.is_user_phrase ? "1" : "0");
   }
   return arr;
 }
@@ -259,7 +293,6 @@ Java_org_sukey_ime_engine_RimeJniBridge_nativeReplaceInput(JNIEnv* env,
   RimeSessionId sid = GetOrCreateSessionLocked(api, schema_id);
   if (sid == 0) return BuildSnapshotArrayLocked(env, api, 0, 0);
 
-  // Drain any stale unread commit before replacing active composition.
   RIME_STRUCT(RimeCommit, stale);
   if (api->get_commit(sid, &stale)) {
     api->free_commit(&stale);
@@ -268,6 +301,21 @@ Java_org_sukey_ime_engine_RimeJniBridge_nativeReplaceInput(JNIEnv* env,
   if (!input.empty()) {
     api->set_input(sid, input.c_str());
   }
+  return BuildSnapshotArrayLocked(env, api, sid, static_cast<int>(max_candidates));
+}
+
+extern "C" JNIEXPORT jobjectArray JNICALL
+Java_org_sukey_ime_engine_RimeJniBridge_nativeGetSnapshot(JNIEnv* env,
+                                                          jclass,
+                                                          jstring j_schema_id,
+                                                          jint max_candidates) {
+  std::lock_guard<std::mutex> lock(g_mutex);
+  RimeApi* api = rime_get_api();
+  if (!api || !g_initialized) return BuildSnapshotArrayLocked(env, api, 0, 0);
+
+  const std::string schema_id = JStringToUtf8(env, j_schema_id);
+  RimeSessionId sid = GetOrCreateSessionLocked(api, schema_id);
+  if (sid == 0) return BuildSnapshotArrayLocked(env, api, 0, 0);
   return BuildSnapshotArrayLocked(env, api, sid, static_cast<int>(max_candidates));
 }
 
@@ -289,6 +337,46 @@ Java_org_sukey_ime_engine_RimeJniBridge_nativeSelectCandidate(JNIEnv* env,
   return BuildSnapshotArrayLocked(env, api, sid, static_cast<int>(max_candidates));
 }
 
+extern "C" JNIEXPORT jboolean JNICALL
+Java_org_sukey_ime_engine_RimeJniBridge_nativeDeleteCandidate(JNIEnv* env,
+                                                              jclass,
+                                                              jstring j_schema_id,
+                                                              jint index) {
+  std::lock_guard<std::mutex> lock(g_mutex);
+  RimeApi* api = rime_get_api();
+  if (!api || !g_initialized || index < 0) return JNI_FALSE;
+
+  const std::string schema_id = JStringToUtf8(env, j_schema_id);
+  if (IsCleanSchemaId(schema_id)) {
+    return JNI_FALSE;
+  }
+  auto it = g_sessions.find(schema_id);
+  if (it == g_sessions.end() || it->second == 0 || !api->find_session(it->second)) {
+    return JNI_FALSE;
+  }
+  const RimeSessionId sid = it->second;
+  if (!IsUserPhraseCandidateLocked(sid, static_cast<size_t>(index))) {
+    return JNI_FALSE;
+  }
+  const Bool deleted = api->delete_candidate(sid, static_cast<size_t>(index));
+  return deleted ? JNI_TRUE : JNI_FALSE;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_org_sukey_ime_engine_RimeJniBridge_nativeSetTraditional(JNIEnv*,
+                                                             jclass,
+                                                             jboolean enabled) {
+  std::lock_guard<std::mutex> lock(g_mutex);
+  g_traditional_mode = (enabled == JNI_TRUE);
+  RimeApi* api = rime_get_api();
+  if (!api || !g_initialized) return;
+  for (const auto& kv : g_sessions) {
+    if (kv.second != 0 && api->find_session(kv.second)) {
+      api->set_option(kv.second, "traditionalization", g_traditional_mode ? True : False);
+    }
+  }
+}
+
 extern "C" JNIEXPORT void JNICALL
 Java_org_sukey_ime_engine_RimeJniBridge_nativeConfirmCommit(JNIEnv* env,
                                                             jclass,
@@ -300,8 +388,6 @@ Java_org_sukey_ime_engine_RimeJniBridge_nativeConfirmCommit(JNIEnv* env,
   auto it = g_sessions.find(schema_id);
   if (it == g_sessions.end() || it->second == 0 || !api->find_session(it->second)) return;
 
-  // When composition is empty right after commit, an unhandled non-Backspace key triggers
-  // Memory::OnUnhandledKey -> FinishSession() -> CommitPendingTransaction().
   const char* in_ptr = api->get_input(it->second);
   if (!in_ptr || in_ptr[0] == '\0') {
     api->process_key(it->second, kXkEscape, 0);
@@ -321,8 +407,6 @@ Java_org_sukey_ime_engine_RimeJniBridge_nativeRollbackCommit(JNIEnv* env,
     return JNI_FALSE;
   }
 
-  // When composition is empty right after commit, XK_BackSpace triggers
-  // Memory::OnUnhandledKey -> DiscardSession() -> RevertRecentTransaction().
   const char* in_ptr = api->get_input(it->second);
   if (!in_ptr || in_ptr[0] == '\0') {
     api->process_key(it->second, kXkBackSpace, 0);
@@ -358,6 +442,7 @@ Java_org_sukey_ime_engine_RimeJniBridge_nativeFinalize(JNIEnv*, jclass) {
   DestroyAllSessionsLocked(api);
   api->finalize();
   g_initialized = false;
+  g_traditional_mode = false;
   g_shared_dir.clear();
   g_user_dir.clear();
 }

@@ -1,18 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <input-method xmlns:android="http://schemas.android.com/apk/res/android"
+  android:settingsActivity="org.sukey.ime.settings.SuKeySettingsActivity"
   android:supportsSwitchingToNextInputMethod="true">
   <subtype
     android:imeSubtypeLocale="zh_CN"
     android:imeSubtypeMode="keyboard"
-    android:label="@string/subtype_pinyin_26" />
+    android:label="@string/subtype_pinyin_26"
+    android:languageTag="zh-CN" />
   <subtype
     android:imeSubtypeExtraValue="layout=t9"
     android:imeSubtypeLocale="zh_CN"
     android:imeSubtypeMode="keyboard"
-    android:label="@string/subtype_pinyin_t9" />
+    android:label="@string/subtype_pinyin_t9"
+    android:languageTag="zh-CN" />
   <subtype
     android:imeSubtypeLocale="en_US"
     android:imeSubtypeMode="keyboard"
-    android:label="@string/subtype_english" />
+    android:label="@string/subtype_english"
+    android:languageTag="en-US" />
 </input-method>

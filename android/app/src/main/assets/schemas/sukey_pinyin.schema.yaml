@@ -12,6 +12,9 @@ switches:
   - name: ascii_mode
     reset: 0
     states: [ 中文, 英文 ]
+  - name: traditionalization
+    reset: 0
+    states: [ 简体, 繁體 ]
   - name: full_shape
     reset: 0
     states: [ 半角, 全角 ]
@@ -35,6 +38,9 @@ engine:
   translators:
     - punct_translator
     - script_translator
+  filters:
+    - simplifier@traditionalize
+    - uniquifier
 
 speller:
   alphabet: zyxwvutsrqponmlkjihgfedcba
@@ -71,3 +77,8 @@ translator:
 
 punctuator:
   import_preset: default
+
+traditionalize:
+  option_name: traditionalization
+  opencc_config: sukey_s2t.json
+  tips: none

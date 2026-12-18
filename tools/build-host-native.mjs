@@ -136,15 +136,19 @@ copyFileSync(
   join(workShared, 'pinyin_simp.dict.yaml')
 )
 
-const compRes = spawnSync(compilerBin, [workShared, workUser], { stdio: 'inherit' })
+const openccSrcDictDir = join(nativeSrcDir, 'opencc', 'data', 'dictionary')
+const compRes = spawnSync(compilerBin, [workShared, workUser, openccSrcDictDir], { stdio: 'inherit' })
 if (compRes.status !== 0) {
   throw new Error(`sukey_dict_compiler failed with exit code ${compRes.status}`)
 }
 
-// 3. Copy only precompiled runtime files into generated/rimeAssets/rime/build/ for APK & JUnit tests.
-const outRimeBuild = join(repoRoot, 'android', 'app', 'build', 'generated', 'rimeAssets', 'rime', 'build')
+// 3. Copy only precompiled runtime files into generated/rimeAssets/rime/{build,opencc}/ for APK & JUnit tests.
+const outRimeRoot = join(repoRoot, 'android', 'app', 'build', 'generated', 'rimeAssets', 'rime')
+const outRimeBuild = join(outRimeRoot, 'build')
+const outRimeOpencc = join(outRimeRoot, 'opencc')
 rmSync(join(repoRoot, 'android', 'app', 'build', 'generated', 'rimeAssets'), { recursive: true, force: true })
 mkdirSync(outRimeBuild, { recursive: true })
+mkdirSync(outRimeOpencc, { recursive: true })
 
 const compiledDir = join(workShared, 'build')
 for (const file of readdirSync(compiledDir)) {
@@ -152,4 +156,11 @@ for (const file of readdirSync(compiledDir)) {
     copyFileSync(join(compiledDir, file), join(outRimeBuild, file))
   }
 }
-console.log('Host native JNI library and precompiled Rime assets are ready.')
+
+const compiledOpenccDir = join(workShared, 'opencc')
+for (const file of readdirSync(compiledOpenccDir)) {
+  if (file.endsWith('.ocd2') || file.endsWith('.json')) {
+    copyFileSync(join(compiledOpenccDir, file), join(outRimeOpencc, file))
+  }
+}
+console.log('Host native JNI library, precompiled Rime assets, and OpenCC dictionaries are ready.')
